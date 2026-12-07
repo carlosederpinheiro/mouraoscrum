@@ -68,6 +68,7 @@ export interface MacroArea {
   po_id?: string;
   icon?: string;
   color?: string;
+  created_at?: string;
 }
 
 export interface Project {

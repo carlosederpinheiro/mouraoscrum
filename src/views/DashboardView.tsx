@@ -8,30 +8,12 @@ import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Le
 import { MacroAreaWithProjects, Staff, Task, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../lib/utils';
-import { supabase } from '../lib/supabase';
+import { listEventsBetween, subscribeToEvents } from '../services/calendarEvents';
+import { formatLocalDate } from '../lib/dates';
+import { getIconForMacroArea } from '../lib/macroAreaIcons';
+import { useDashboardStats } from './dashboard/useDashboardStats';
+import { UserDetailsModal } from './dashboard/UserDetailsModal';
 import { toast } from 'sonner';
-
-// Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
-const formatLocalDate = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-// Icon Mapping
-const getIconForMacroArea = (name: string) => {
-  switch (name) {
-    case 'Estudo de Viabilidade Econômica': return Target;
-    case 'Contábil': return Calculator;
-    case 'Cursos': return Target;
-    case 'Estudo de Competitividade': return Target;
-    case 'Competitividade': return FileText;
-    case 'Projetos': return Briefcase;
-    case 'PPB': return Zap;
-    default: return Settings;
-  }
-};
 
 export function DashboardView({ 
   data, 
@@ -54,10 +36,6 @@ export function DashboardView({
 }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'metrics' | 'personal'>('overview');
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
-  const [isInterventionModalOpen, setIsInterventionModalOpen] = useState(false);
-  const [isReprioritizeModalOpen, setIsReprioritizeModalOpen] = useState(false);
-  const [isMeetingModalOpen, setIsMeetingModalOpen] = useState(false);
-  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
   
   // Estado e busca das atividades de hoje no calendário (apenas visualização)
   const [todayEvents, setTodayEvents] = useState<CalendarEvent[]>([]);
@@ -89,16 +67,9 @@ export function DashboardView({
         endWindow.setDate(endWindow.getDate() + 1);
         endWindow.setHours(23, 59, 59, 999);
 
-        const { data: eventsData, error } = await supabase
-          .from('calendar_events')
-          .select('*')
-          .gte('start_time', startWindow.toISOString())
-          .lte('start_time', endWindow.toISOString())
-          .order('start_time', { ascending: true });
+        const eventsData = await listEventsBetween(startWindow, endWindow);
 
-        if (error) throw error;
-
-        const filtered = (eventsData as CalendarEvent[] || []).filter(ev => {
+        const filtered = eventsData.filter(ev => {
           if (!ev.start_time) return false;
           return formatLocalDate(new Date(ev.start_time)) === todayStr;
         });
@@ -113,146 +84,10 @@ export function DashboardView({
 
     fetchTodayEvents();
 
-    const channel = supabase
-      .channel('dashboard_today_events')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => {
-        fetchTodayEvents();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return subscribeToEvents('dashboard_today_events', () => fetchTodayEvents());
   }, []);
   
-  const [meetingDate, setMeetingDate] = useState('');
-  const [meetingTime, setMeetingTime] = useState('');
-
-  const updateTaskInGlobalData = (taskId: string, updates: Partial<Task>) => {
-    const newData = data.map(area => ({
-      ...area,
-      projects: area.projects.map(project => ({
-        ...project,
-        sprints: project.sprints.map(sprint => ({
-          ...sprint,
-          tasks: sprint.tasks.map(task => 
-            task.id === taskId ? { ...task, ...updates } : task
-          )
-        }))
-      }))
-    }));
-    onUpdateData(newData);
-  };
-
-  const stats = useMemo(() => {
-    let totalProjects = 0;
-    let totalTasks = 0;
-    let completedTasks = 0;
-    let delayedTasksCount = 0;
-    const macroAreaData: { name: string, todo: number, progress: number, review: number, done: number, total: number }[] = [];
-    const criticalTasks: (Task & { macroArea: string, project: string })[] = [];
-
-    const userStatsMap = new Map<string, { todo: number, progress: number, review: number, done: number, total: number, delayed: number, tasks: (Task & { macroArea: string, project: string, sprint: string })[] }>();
-
-    data.forEach(area => {
-      let areaTodo = 0;
-      let areaProgress = 0;
-      let areaReview = 0;
-      let areaDone = 0;
-      
-      totalProjects += area.projects.length;
-      area.projects.forEach(project => {
-        project.sprints.forEach(sprint => {
-          totalTasks += sprint.tasks.length;
-          sprint.tasks.forEach(task => {
-            if (task.status === 'todo') areaTodo++;
-            if (task.status === 'in-progress') areaProgress++;
-            if (task.status === 'review') areaReview++;
-            if (task.status === 'done') {
-              areaDone++;
-              completedTasks++;
-            } else {
-              // Check if delayed
-              const status = calculateDueDateStatus(task.due_date);
-              if (status?.label === 'ATRASADO') {
-                delayedTasksCount++;
-                criticalTasks.push({ ...task, macroArea: area.name, project: project.name });
-              }
-            }
-
-            // User stats calculation
-            (task.assignees || []).forEach(assignee => {
-              if (!userStatsMap.has(assignee)) {
-                userStatsMap.set(assignee, { todo: 0, progress: 0, review: 0, done: 0, total: 0, delayed: 0, tasks: [] });
-              }
-              const us = userStatsMap.get(assignee)!;
-              us.total++;
-              us.tasks.push({ ...task, macroArea: area.name, project: project.name, sprint: sprint.title });
-              if (task.status === 'todo') us.todo++;
-              if (task.status === 'in-progress') us.progress++;
-              if (task.status === 'review') us.review++;
-              if (task.status === 'done') us.done++;
-              
-              if (task.status !== 'done') {
-                const status = calculateDueDateStatus(task.due_date);
-                if (status?.label === 'ATRASADO') {
-                  us.delayed++;
-                }
-              }
-            });
-          });
-        });
-      });
-
-      macroAreaData.push({
-        name: area.name,
-        todo: areaTodo,
-        progress: areaProgress,
-        review: areaReview,
-        done: areaDone,
-        total: areaTodo + areaProgress + areaReview + areaDone
-      });
-    });
-
-    const userStats = Array.from(userStatsMap.entries()).map(([name, stats]) => ({
-      name,
-      ...stats,
-      progress: stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
-    })).sort((a, b) => b.delayed - a.delayed || b.total - a.total);
-
-    const overallProgress = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
-
-    const pieData = [
-      { name: 'A Fazer', value: macroAreaData.reduce((a, b) => a + b.todo, 0), color: '#94a3b8' },
-      { name: 'Em Andamento', value: macroAreaData.reduce((a, b) => a + b.progress, 0), color: '#6adad9' },
-      { name: 'Revisão', value: macroAreaData.reduce((a, b) => a + b.review, 0), color: '#fbbf24' },
-      { name: 'Concluído', value: macroAreaData.reduce((a, b) => a + b.done, 0), color: '#10b981' },
-    ];
-
-    const capacityPercent = userStatsMap.size === 0 ? 0 : Math.min(100, Math.round(((totalTasks - completedTasks) / (userStatsMap.size * 15)) * 100));
-
-    let globalHealth = "Boa";
-    let healthColor = "text-emerald-600";
-    const delayedRatio = totalTasks === 0 ? 0 : delayedTasksCount / totalTasks;
-    if (delayedRatio > 0.15) {
-      globalHealth = "Crítica";
-      healthColor = "text-red-600";
-    } else if (delayedRatio > 0.05) {
-      globalHealth = "Atenção";
-      healthColor = "text-amber-500";
-    } else if (delayedTasksCount === 0 && totalTasks > 0) {
-      globalHealth = "Excelente";
-      healthColor = "text-blue-600";
-    }
-
-    const attractivenessScore = totalTasks === 0 ? 0 : Math.max(0, Math.min(10, (10 - (delayedRatio * 20) + (overallProgress / 20)))).toFixed(1);
-
-    return { 
-      totalProjects, totalTasks, completedTasks, delayedTasksCount, overallProgress, 
-      macroAreaData, pieData, criticalTasks, userStats,
-      vitalSigns: { capacityPercent, globalHealth, healthColor, attractivenessScore }
-    };
-  }, [data]);
+  const stats = useDashboardStats(data);
 
   return (
     <div className="flex flex-col h-full bg-slate-50 overflow-y-auto scrollbar-hide">
@@ -851,277 +686,8 @@ export function DashboardView({
       </div>
 
 
-      {/* User Details Modal */}
-      <Modal 
-        isOpen={!!selectedUser} 
-        onClose={() => setSelectedUser(null)} 
-        title={`Atividades: ${selectedUser?.full_name}`}
-      >
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3 bg-slate-50 rounded-lg border border-slate-100">
-              <span className="text-[9px] font-bold text-slate-400 uppercase block">Total</span>
-              <span className="text-xl font-black text-slate-700">{selectedUser?.total}</span>
-            </div>
-            <div className="p-3 bg-emerald-50 rounded-lg border border-emerald-100">
-              <span className="text-[9px] font-bold text-emerald-400 uppercase block">Concluídas</span>
-              <span className="text-xl font-black text-emerald-700">{selectedUser?.done}</span>
-            </div>
-            <div className="p-3 bg-brand-accent/5 rounded-lg border border-brand-accent/10">
-              <span className="text-[9px] font-bold text-brand-primary/60 uppercase block">Progresso</span>
-              <span className="text-xl font-black text-brand-primary">{Math.max(0, (selectedUser?.total || 0) - (selectedUser?.done || 0) - (selectedUser?.todo || 0))}</span>
-            </div>
-            <div className="p-3 bg-red-50 rounded-lg border border-red-100">
-              <span className="text-[9px] font-bold text-red-400 uppercase block">Atrasos</span>
-              <span className="text-xl font-black text-red-700">{selectedUser?.delayed}</span>
-            </div>
-          </div>
+      <UserDetailsModal user={selectedUser} onClose={() => setSelectedUser(null)} />
 
-          <div className="max-h-[60vh] overflow-y-auto scrollbar-hide space-y-3 pr-1">
-            {selectedUser?.tasks.map((task: any, i: number) => {
-              const delayStatus = calculateDueDateStatus(task.due_date);
-              const isDelayed = task.status !== 'done' && delayStatus?.label === 'ATRASADO';
-
-              return (
-                <div key={i} className={cn(
-                  "p-4 rounded-xl border transition-all",
-                  isDelayed ? "bg-red-50 border-red-100 shadow-sm" : "bg-white border-slate-100"
-                )}>
-                  <div className="flex justify-between items-start mb-2">
-                    <div className="flex flex-col">
-                      <span className="text-[9px] font-bold text-brand-primary/60 uppercase tracking-wider leading-none mb-1">
-                        {task.macroArea}
-                      </span>
-                      <span className="text-[9px] font-bold text-slate-400 uppercase leading-none">
-                        {task.project}
-                      </span>
-                    </div>
-                    <span className={cn(
-                      "text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-tighter",
-                      task.status === 'done' ? "bg-emerald-100 text-emerald-600" : 
-                      task.status === 'in-progress' ? "bg-blue-100 text-blue-600" : 
-                      task.status === 'review' ? "bg-amber-100 text-amber-600" : "bg-slate-100 text-slate-600"
-                    )}>
-                      {task.status === 'done' ? 'Concluída' : 
-                       task.status === 'in-progress' ? 'Em Progresso' : 
-                       task.status === 'review' ? 'Em Revisão' : 'A Fazer'}
-                    </span>
-                  </div>
-                  <h5 className="text-sm font-bold text-slate-800 mb-2 leading-tight">{task.title}</h5>
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-50 mt-2">
-                    <span className="font-bold text-slate-400">{task.sprint}</span>
-                    <div className="flex items-center gap-1.5 font-black">
-                      <Calendar size={12} className={isDelayed ? "text-red-400" : "text-slate-300"} />
-                      <span className={isDelayed ? "text-red-500" : "text-slate-500"}>
-                        {task.due_date ? formatDate(task.due_date) : 'Sem data'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </Modal>
-
-      {/* Intervention Modal */}
-      <Modal 
-        isOpen={isInterventionModalOpen} 
-        onClose={() => setIsInterventionModalOpen(false)} 
-        title="Painel de Intervenção Estratégica"
-      >
-        <div className="space-y-6">
-          <div className="p-4 bg-red-50 rounded-2xl border border-red-100 mb-6">
-            <div className="flex items-center gap-3 mb-2">
-              <AlertCircle size={20} className="text-red-500" />
-              <h5 className="text-sm font-bold text-red-700 uppercase">Relatório de Impacto Ativo</h5>
-            </div>
-            <p className="text-xs text-red-600 font-medium leading-relaxed">
-              Existem <strong>{stats.delayedTasksCount} tarefas críticas</strong> fora do prazo original. 
-              Isso representa um risco de <strong>{Math.round((stats.delayedTasksCount / (stats.totalTasks || 1)) * 100)}%</strong> no roadmap atual.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            <h6 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ações Recomendadas</h6>
-            
-            <div className="grid grid-cols-1 gap-3">
-              <button 
-                onClick={() => setIsReprioritizeModalOpen(true)}
-                className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-brand-primary hover:shadow-elegant transition-all group text-left w-full"
-              >
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-slate-800">Solicitar Repriorização Global</span>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase">Mover prazos de tarefas não críticas</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
-              </button>
-
-              <button 
-                onClick={() => setIsMeetingModalOpen(true)}
-                className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-brand-primary hover:shadow-elegant transition-all group text-left w-full"
-              >
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-slate-800">Convocar Reunião de Desbloqueio</span>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase">Notificar todos os responsáveis via Slack/E-mail</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
-              </button>
-
-              <button 
-                onClick={() => setIsStaffModalOpen(true)}
-                className="flex items-center justify-between p-4 bg-white border border-slate-200 rounded-xl hover:border-brand-primary hover:shadow-elegant transition-all group text-left w-full"
-              >
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold text-slate-800">Alocar Reforço de Staff</span>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase">Redistribuir tarefas de funcionários sobrecarregados</span>
-                </div>
-                <ChevronRight size={16} className="text-slate-300 group-hover:text-brand-primary group-hover:translate-x-1 transition-all" />
-              </button>
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-100">
-             <button 
-               onClick={() => setIsInterventionModalOpen(false)}
-               className="w-full py-3 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all uppercase tracking-wider"
-             >
-               Confirmar Plano de Ação
-             </button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Modal 1: Repriorização */}
-      <Modal 
-        isOpen={isReprioritizeModalOpen} 
-        onClose={() => setIsReprioritizeModalOpen(false)} 
-        title="Repriorização Global de Atrasos"
-      >
-        <div className="space-y-4">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Ajustar Datas das Tarefas Críticas</p>
-          <div className="max-h-[400px] overflow-auto space-y-3 pr-2">
-            {stats.criticalTasks.map((task: any) => (
-              <div key={task.id} className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <h6 className="text-[11px] font-bold text-slate-800 truncate uppercase">{task.title}</h6>
-                  <p className="text-[9px] text-slate-400 font-bold uppercase">{task.macroArea} • {task.project}</p>
-                </div>
-                <input 
-                  type="date" 
-                  defaultValue={task.due_date?.split('T')[0]} 
-                  onChange={(e) => updateTaskInGlobalData(task.id, { due_date: e.target.value })}
-                  className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-2 focus:ring-brand-primary outline-none"
-                />
-              </div>
-            ))}
-          </div>
-          <button 
-            onClick={() => setIsReprioritizeModalOpen(false)}
-            className="w-full py-3 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider mt-4"
-          >
-            Salvar Novas Datas
-          </button>
-        </div>
-      </Modal>
-
-      {/* Modal 2: Reunião de Desbloqueio */}
-      <Modal 
-        isOpen={isMeetingModalOpen} 
-        onClose={() => setIsMeetingModalOpen(false)} 
-        title="Agendar Reunião de Desbloqueio"
-      >
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Data</label>
-              <input 
-                type="date" 
-                value={meetingDate}
-                onChange={(e) => setMeetingDate(e.target.value)}
-                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-brand-primary shadow-inner"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Horário</label>
-              <input 
-                type="time" 
-                value={meetingTime}
-                onChange={(e) => setMeetingTime(e.target.value)}
-                className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-brand-primary shadow-inner"
-              />
-            </div>
-          </div>
-          <div className="p-4 bg-brand-accent/5 rounded-2xl border border-brand-accent/10">
-             <p className="text-xs font-bold text-brand-primary leading-relaxed text-center">
-               Esta ação enviará uma notificação no Slack para todos os {stats.userStats.length} envolvidos nas tarefas críticas.
-             </p>
-          </div>
-          <button 
-            type="button"
-            onClick={() => {
-              toast.success(`Reunião agendada para ${meetingDate} às ${meetingTime}. Notificações enviadas!`);
-              setIsMeetingModalOpen(false);
-            }}
-            className="w-full py-4 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all"
-          >
-            Convocar Time
-          </button>
-        </div>
-      </Modal>
-
-      {/* Modal 3: Reforço de Staff */}
-      <Modal 
-        isOpen={isStaffModalOpen} 
-        onClose={() => setIsStaffModalOpen(false)} 
-        title="Redistribuir Carga de Trabalho"
-      >
-        <div className="space-y-4">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Realocar Tarefas Críticas</p>
-          <div className="max-h-[450px] overflow-auto space-y-4 pr-2">
-            {stats.criticalTasks.map((task: any) => (
-              <div key={task.id} className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-3">
-                <div className="flex justify-between items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h6 className="text-[11px] font-bold text-slate-800 truncate uppercase">{task.title}</h6>
-                    <p className="text-[9px] text-slate-400 font-bold uppercase">{task.project}</p>
-                  </div>
-                  <span className="text-[10px] font-bold bg-red-50 text-red-600 px-1.5 py-0.5 rounded uppercase">Atrasado</span>
-                </div>
-                
-                <div className="space-y-2">
-                   <p className="text-[10px] font-bold text-slate-400 uppercase">Consultores Atuais: <span className="text-slate-800">{task.assignees.join(', ')}</span></p>
-                   <select 
-                     multiple
-                     className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold h-24 outline-none focus:ring-2 focus:ring-brand-primary"
-                     value={task.assignees}
-                     onChange={(e) => {
-                        const target = e.target as HTMLSelectElement;
-                        const selected = Array.from(target.selectedOptions, option => option.value);
-                        if (selected.length > 0) {
-                          updateTaskInGlobalData(task.id, { assignees: selected });
-                        }
-                     }}
-                   >
-                     {stats.userStats.map((u: any) => (
-                       <option key={u.name} value={u.name}>
-                         {u.name} ({u.total} tasks)
-                       </option>
-                     ))}
-                   </select>
-                   <p className="text-[10px] text-slate-300 font-bold italic">* Use CTRL para selecionar múltiplos</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <button 
-            onClick={() => setIsStaffModalOpen(false)}
-            className="w-full py-3 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider mt-4"
-          >
-            Salvar Alocações
-          </button>
-        </div>
-      </Modal>
 
     </div>
   );
