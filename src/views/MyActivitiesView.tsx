@@ -69,10 +69,7 @@ export function MyActivitiesView({
       area.projects.forEach(project => {
         project.sprints.forEach(sprint => {
           sprint.tasks.forEach(task => {
-            const isAssignedToMe = (task.assignees || []).some(a => 
-              a.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === 
-              myName.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-            );
+            const isAssignedToMe = !!currentUser?.id && (task.assignee_ids || []).includes(currentUser.id);
             if (isAssignedToMe) {
               const company = companies.find(c => c.id === project.company_id);
               tasks.push({
@@ -111,7 +108,7 @@ export function MyActivitiesView({
     });
 
     return tasks;
-  }, [data, personalTasks]);
+  }, [data, personalTasks, currentUser?.id, companies]);
 
   const filteredTasks = useMemo(() => {
     let tasks = allMyTasks.filter(task => {
@@ -280,6 +277,7 @@ export function MyActivitiesView({
           status: 'todo',
           priority: newTaskPriority,
           assignees: [myName],
+          assignee_ids: currentUser?.id ? [currentUser.id] : [],
           due_date: newTaskDeadline || undefined,
           company_id: newTaskCompanyId || undefined,
           checklists: newTaskChecklists.map((c, idx) => ({ id: c.id || `temp-${idx}`, task_id: inserted.id, title: c.title, is_completed: c.is_completed }))

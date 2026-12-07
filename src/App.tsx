@@ -229,7 +229,7 @@ export default function App() {
       ma.projects.forEach(p => {
         p.sprints.forEach(s => {
           s.tasks.forEach(t => {
-            if (t.assignees?.includes(currentUser.full_name)) {
+            if (t.assignee_ids?.includes(currentUser.id)) {
               if (t.status !== 'done') {
                 if (t.due_date) {
                   if (t.due_date < todayStr) {

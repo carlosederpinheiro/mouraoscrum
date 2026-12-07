@@ -56,8 +56,9 @@ export function useScrumData() {
                 .map(s => ({
                   ...s,
                   tasks: (tasksTable || []).filter(t => t.sprint_id === s.id).map(t => {
-                    const assignees = (taskAssigneesTable || [])
-                      .filter(ta => ta.task_id === t.id)
+                    const taskAssigneeRows = (taskAssigneesTable || []).filter(ta => ta.task_id === t.id);
+                    const assignee_ids = taskAssigneeRows.map(ta => ta.profile_id);
+                    const assignees = taskAssigneeRows
                       .map(ta => {
                         const profile = (profilesTable || []).find(p => p.id === ta.profile_id);
                         return profile ? profile.full_name : ta.profile_id;
@@ -70,6 +71,7 @@ export function useScrumData() {
                       ...t,
                       status: mapStatusFromDB(t.status),
                       assignees,
+                      assignee_ids,
                       checklists: taskChecklists,
                       companyName: company ? company.name : undefined,
                       macroAreaTitle: ma.name
@@ -100,6 +102,7 @@ export function useScrumData() {
            return {
              ...pt,
              assignees: profile ? [profile.full_name] : [],
+             assignee_ids: pt.profile_id ? [pt.profile_id] : [],
              checklists: personalChecklists.map(c => ({...c, task_id: pt.id})) // Map to expected shape
            };
         });
