@@ -19,7 +19,7 @@ import {
   X
 } from 'lucide-react';
 import { CalendarEvent } from '../types';
-import { listEvents, createEvent, updateEvent, deleteEvent, subscribeToEvents } from '../services/calendarEvents';
+import { listEvents, createEvent, updateEvent, deleteEvent, subscribeToEvents, syncNow } from '../services/calendarEvents';
 import { formatLocalDate, calculateOneHourLater } from '../lib/dates';
 import { DayEventsModal } from './calendar/DayEventsModal';
 import { EventDetailModal } from './calendar/EventDetailModal';
@@ -81,8 +81,13 @@ export function CalendarView() {
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
+    try {
+      await syncNow();
+      toast.success('Agenda sincronizada com o Apple Calendar!');
+    } catch (err: any) {
+      toast.error('Não foi possível falar com o iCloud agora: ' + (err.message || 'tente novamente.'));
+    }
     await fetchEvents(false);
-    toast.success('Agenda atualizada!');
   };
 
   // Navegação de Período (Semana ou Mês)
@@ -343,10 +348,10 @@ export function CalendarView() {
 
       if (editingEventId) {
         await updateEvent(editingEventId, fields);
-        toast.success('Evento atualizado e sincronizado com o Apple Calendar!');
+        toast.success('Evento atualizado! Ele chega ao Apple Calendar em instantes.');
       } else {
         await createEvent(fields);
-        toast.success('Compromisso criado e enviado para o Apple Calendar!');
+        toast.success('Compromisso criado! Ele chega ao Apple Calendar em instantes.');
       }
 
       setIsEventModalOpen(false);

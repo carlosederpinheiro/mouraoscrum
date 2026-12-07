@@ -3,7 +3,8 @@ import { CalendarEvent } from '../types';
 
 /**
  * Compromissos da agenda (tabela calendar_events).
- * Gravações aqui disparam o webhook que sincroniza com o Apple Calendar.
+ * Gravações aqui entram numa fila que a função calendar-sync envia ao Apple Calendar (iCloud)
+ * em poucos segundos. O caminho inverso (iCloud -> sistema) é checado a cada 30 s.
  */
 
 export type CalendarEventFields = {
@@ -65,4 +66,11 @@ export function subscribeToEvents(channelName: string, onChange: () => void): ()
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+/** Pede uma sincronização imediata com o iCloud (botão "Sincronizar agora"). */
+export async function syncNow(): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('calendar-sync', { body: { mode: 'manual' } });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
 }
