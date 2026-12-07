@@ -1,15 +1,16 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { Button } from '../components/ui/Button';
+import { Avatar, AvatarGroup } from '../components/ui/Avatar';
+import { findStaffByName } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { Target, Briefcase, Users, LayoutDashboard, Search, Settings, FileText, ChevronRight, Calculator, CheckCircle2, TrendingUp, Clock, Calendar, MessageSquare, Zap, BarChart2, Plus, Rocket, AlertCircle, LineChart as LucideLineChart, ArrowRight, Edit, Trash, MapPin, CalendarDays, ExternalLink } from 'lucide-react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { MacroAreaWithProjects, Staff, Task, MacroArea, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate, findStaffByName } from '../lib/utils';
+import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../lib/utils';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
-import { Button } from '../components/ui/Button';
-import { Avatar, AvatarGroup } from '../components/ui/Avatar';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
