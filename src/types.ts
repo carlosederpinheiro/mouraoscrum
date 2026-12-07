@@ -35,13 +35,16 @@ export interface EnrichedTask extends Task {
   isPersonal?: boolean;
 }
 
+/** Valores do enum sprint_status no banco ('atrasada' existe no banco mas não é usado pela tela). */
+export type SprintStatus = 'planejamento' | 'ativa' | 'concluida' | 'cancelada';
+
 export interface Sprint {
   id: string;
   title: string;
   project_id?: string;
   start_date?: string;
   end_date?: string;
-  status?: 'planejamento' | 'em_andamento' | 'concluido' | 'cancelado';
+  status?: SprintStatus;
 }
 
 export interface Staff {

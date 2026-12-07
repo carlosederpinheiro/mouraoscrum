@@ -1,4 +1,4 @@
-import { TaskPriority, TaskStatus } from '../types';
+import { SprintStatus, TaskPriority, TaskStatus } from '../types';
 
 export const cn = (...classes: (string | undefined | null | false)[]) => classes.filter(Boolean).join(' ');
 
@@ -77,4 +77,12 @@ export const findStaffByName = <T extends { full_name: string }>(staff: T[] | un
   if (!staff || !name) return undefined;
   const target = normalizeName(name);
   return staff.find(s => normalizeName(s.full_name) === target);
+};
+
+/** Rótulos dos status de sprint, na ordem em que aparecem no formulário. */
+export const SPRINT_STATUS_LABELS: Record<SprintStatus, string> = {
+  planejamento: 'Planejamento',
+  ativa: 'Ativa',
+  concluida: 'Concluída',
+  cancelada: 'Cancelada',
 };
