@@ -3,7 +3,7 @@ import { Button } from '../components/ui/Button';
 import { Avatar, AvatarGroup } from '../components/ui/Avatar';
 import { findStaffByName } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
-import { Target, Briefcase, Users, LayoutDashboard, Search, Settings, FileText, ChevronRight, Calculator, CheckCircle2, TrendingUp, Clock, Calendar, MessageSquare, Zap, BarChart2, Plus, Rocket, AlertCircle, LineChart as LucideLineChart, ArrowRight, Edit, Trash, MapPin, CalendarDays, ExternalLink } from 'lucide-react';
+import { Target, Briefcase, Users, LayoutDashboard, Search, Settings, FileText, ChevronRight, Calculator, CheckCircle2, TrendingUp, Clock, Calendar, MessageSquare, Zap, BarChart2, Plus, Rocket, AlertCircle, LineChart as LucideLineChart, ArrowRight, Edit, Archive, MapPin, CalendarDays, ExternalLink } from 'lucide-react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { MacroAreaWithProjects, Staff, Task, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
@@ -663,9 +663,9 @@ export function DashboardView({
                     <button 
                       onClick={(e) => { e.stopPropagation(); onDeleteMacroArea(area.id, e); }}
                       className="p-1.5 bg-white shadow-subtle rounded-lg text-slate-400 hover:text-red-500 hover:scale-110 transition-all border border-slate-100"
-                      title="Excluir"
+                      title="Arquivar"
                     >
-                      <Trash size={12} />
+                      <Archive size={12} />
                     </button>
                   </div>
                   <div className="flex gap-8 mt-auto pt-5 border-t border-slate-50">

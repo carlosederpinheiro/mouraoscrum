@@ -23,6 +23,7 @@ export interface Task {
   company_id?: string;
   checklists?: ChecklistItem[];
   created_at?: string;
+  archived_at?: string | null;
 }
 
 export interface EnrichedTask extends Task {
@@ -45,6 +46,7 @@ export interface Sprint {
   start_date?: string;
   end_date?: string;
   status?: SprintStatus;
+  archived_at?: string | null;
 }
 
 export interface Staff {
@@ -54,6 +56,8 @@ export interface Staff {
   job_title?: string;
   avatar_url?: string;
   email?: string;
+  /** false = colaborador desativado (some das listas de escolha, mas o histórico fica). */
+  active?: boolean;
 }
 
 export interface Company {
@@ -63,6 +67,7 @@ export interface Company {
   industry?: string;
   contact_person?: string;
   logo_url?: string;
+  archived_at?: string | null;
 }
 
 export interface MacroArea {
@@ -72,6 +77,7 @@ export interface MacroArea {
   icon?: string;
   color?: string;
   created_at?: string;
+  archived_at?: string | null;
 }
 
 export interface Project {
@@ -81,6 +87,7 @@ export interface Project {
   macro_area_id: string;
   company_id?: string;
   staff_ids?: string[];
+  archived_at?: string | null;
 }
 
 // Nested types for UI
@@ -109,4 +116,17 @@ export interface CalendarEvent {
   source: 'apple' | 'system';
   created_at?: string;
   updated_at?: string;
+}
+
+/** Item arquivado, como aparece na tela Arquivados. */
+export type ArchivedKind = 'task' | 'sprint' | 'project' | 'macro_area' | 'company';
+export interface ArchivedItem {
+  kind: ArchivedKind;
+  id: string;
+  title: string;
+  /** Onde o item estava (ex.: "Projetos › SUFRAMA › 06/07 a 10/07"). */
+  context: string;
+  archived_at: string;
+  archived_by_name?: string;
+  macroArea?: MacroArea;
 }

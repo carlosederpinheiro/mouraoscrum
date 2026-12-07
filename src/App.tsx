@@ -25,7 +25,7 @@ import {
   MoreVertical,
   Plus,
   Edit,
-  Trash,
+  Archive,
   Filter,
   Calendar,
   Clock,
@@ -70,7 +70,10 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from './lib/supabase';
-import { createMacroArea, updateMacroArea, deleteMacroArea } from './services/macroAreas';
+import { createMacroArea, updateMacroArea } from './services/macroAreas';
+import { archiveItem } from './services/archive';
+import { deleteErrorMessage } from './lib/permissions';
+import { ArchiveView } from './views/ArchiveView';
 import { MacroArea, MacroAreaWithProjects, Project, ProjectWithSprints, Sprint, SprintWithTasks, TaskStatus, Task, TaskPriority, Company, Staff, EnrichedTask } from './types';
 import { useAuth } from './hooks/useAuth';
 import { useScrumData } from './hooks/useScrumData';
@@ -97,7 +100,7 @@ import { ProjectView } from './views/ProjectView';
 import { CalendarView } from './views/CalendarView';
 
 // Icon Mapping
-const macroAreaErrorMessage = (err: any, action: 'salvar' | 'excluir') => {
+const macroAreaErrorMessage = (err: any, action: 'salvar' | 'arquivar') => {
   if (err?.code === '42501') {
     return `Você não tem permissão para ${action} macroáreas. Fale com um administrador.`;
   }
@@ -110,7 +113,7 @@ const macroAreaErrorMessage = (err: any, action: 'salvar' | 'excluir') => {
 export default function App() {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
-  const { data, setData, companies, setCompanies, staff, setStaff, personalTasks, setPersonalTasks, fetchData, handleDeleteStaff, handleUpdateStaff } = useScrumData();
+  const { data, setData, companies, setCompanies, staff, setStaff, personalTasks, setPersonalTasks, fetchData, handleDeleteStaff, handleReactivateStaff, allStaff, archivedItems } = useScrumData();
   const { currentUser, setCurrentUser, isAuthenticated, isLoadingAuth, handleLogout } = useAuth();
   const [activeMacroAreaId, setActiveMacroAreaId] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -119,6 +122,7 @@ export default function App() {
   const [isCompaniesView, setIsCompaniesView] = useState(false);
   const [isStaffView, setIsStaffView] = useState(false);
   const [isProfileView, setIsProfileView] = useState(false);
+  const [isArchiveView, setIsArchiveView] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,6 +153,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setSearchQuery('');
     setIsSearchFocused(false);
     setIsNotificationsOpen(false);
@@ -165,6 +170,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setSearchQuery('');
     setIsSearchFocused(false);
   };
@@ -181,6 +187,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setIsSidebarOpen(false);
   };
 
@@ -192,6 +199,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setIsSidebarOpen(false);
   };
 
@@ -203,6 +211,7 @@ export default function App() {
     setIsCompaniesView(true);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setIsSidebarOpen(false);
   };
 
@@ -215,6 +224,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(true);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setIsSidebarOpen(false);
   };
 
@@ -226,6 +236,19 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(true);
+    setIsArchiveView(false);
+    setIsSidebarOpen(false);
+  };
+
+  const navigateToArchive = () => {
+    setActiveMacroAreaId(null);
+    setActiveProjectId(null);
+    setIsMyActivitiesView(false);
+    setIsCalendarView(false);
+    setIsCompaniesView(false);
+    setIsStaffView(false);
+    setIsProfileView(false);
+    setIsArchiveView(true);
     setIsSidebarOpen(false);
   };
 
@@ -237,6 +260,7 @@ export default function App() {
     setIsCompaniesView(false);
     setIsStaffView(false);
     setIsProfileView(false);
+    setIsArchiveView(false);
     setIsSidebarOpen(false);
   };
 
@@ -287,20 +311,20 @@ export default function App() {
       return;
     }
     const confirmed = await confirm({
-      title: 'Excluir Macroárea',
-      message: 'Deseja realmente excluir esta área estratégica e todos os seus projetos?'
+      title: 'Arquivar Macroárea',
+      message: 'Arquivar esta macroárea, com os projetos dela? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
     });
     if (!confirmed) return;
     
     try {
-      await deleteMacroArea(id);
+      await archiveItem('macro_area', id);
       
       const newData = data.filter(a => a.id !== id);
       setData(newData);
       if (activeMacroAreaId === id) navigateToDashboard();
-      toast.success('Macroárea excluída com sucesso.');
+      toast.success('Macroárea arquivada. Ela pode ser restaurada em Arquivados.');
     } catch (err: any) {
-      toast.error(macroAreaErrorMessage(err, 'excluir'));
+      toast.error(err?.code === '42501' ? deleteErrorMessage(err, 'esta macroárea', data.find(a => a.id === id), staff) : macroAreaErrorMessage(err, 'arquivar'));
     }
   };
 
@@ -384,16 +408,16 @@ export default function App() {
                   whileTap={{ scale: 0.98 }}
                   className={cn(
                     "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group relative cursor-pointer",
-                    !activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView
+                    !activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView && !isArchiveView
                       ? "font-bold text-white bg-brand-primary shadow-[0_0_15px_rgba(13,148,136,0.3)]" 
                       : "text-slate-400 hover:bg-white/5 hover:text-white",
                     isSidebarCollapsed && "justify-center px-0 h-[42px]"
                   )}
                   title="Dashboard"
                 >
-                  <LayoutGrid size={20} className={cn(!activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView ? "text-white" : "text-slate-500 group-hover:text-white")} />
+                  <LayoutGrid size={20} className={cn(!activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView && !isArchiveView ? "text-white" : "text-slate-500 group-hover:text-white")} />
                   {!isSidebarCollapsed && <span className="tracking-tight">Início / Dashboard</span>}
-                  {!isSidebarCollapsed && !activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView && (
+                  {!isSidebarCollapsed && !activeMacroAreaId && !isMyActivitiesView && !isCalendarView && !isCompaniesView && !isStaffView && !isProfileView && !isArchiveView && (
                     <div className="absolute right-3 w-1.5 h-1.5 rounded-full bg-white/40 shadow-[0_0_8px_white]" />
                   )}
                 </motion.button>
@@ -479,6 +503,26 @@ export default function App() {
                     )}
                   </motion.button>
                 )}
+
+                <motion.button 
+                  onClick={navigateToArchive}
+                  whileHover={{ x: 4, scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={cn(
+                    "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm transition-all duration-200 group relative cursor-pointer",
+                    isArchiveView 
+                      ? "font-bold text-white bg-brand-primary shadow-[0_0_15px_rgba(13,148,136,0.3)]" 
+                      : "text-slate-400 hover:bg-white/5 hover:text-white",
+                    isSidebarCollapsed && "justify-center px-0 h-[42px]"
+                  )}
+                  title="Arquivados"
+                >
+                  <Archive size={20} className={cn(isArchiveView ? "text-white" : "text-slate-500 group-hover:text-white")} />
+                  {!isSidebarCollapsed && <span className="tracking-tight">Arquivados</span>}
+                  {!isSidebarCollapsed && isArchiveView && (
+                    <div className="absolute right-3 w-1.5 h-1.5 rounded-full bg-white/40 shadow-[0_0_8px_white]" />
+                  )}
+                </motion.button>
              </nav>
              
               {!isSidebarCollapsed && (
@@ -539,9 +583,9 @@ export default function App() {
                            <button 
                              onClick={(e) => handleDeleteMacroArea(area.id, e)}
                              className="p-1 hover:bg-white/10 rounded text-slate-500 hover:text-red-400"
-                             title="Excluir"
+                             title="Arquivar"
                            >
-                             <Trash size={12} />
+                             <Archive size={12} />
                            </button>
                          </div>
                        )}
@@ -805,6 +849,17 @@ export default function App() {
                   }}
                 />
               </motion.div>
+            ) : isArchiveView ? (
+              <motion.div
+                key="archive"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 1.02 }}
+                transition={{ duration: 0.25, ease: "easeInOut" }}
+                className="h-full overflow-hidden"
+              >
+                <ArchiveView items={archivedItems} staff={allStaff} onChanged={fetchData} />
+              </motion.div>
             ) : isStaffView ? (
               <motion.div
                 key="staff"
@@ -815,9 +870,10 @@ export default function App() {
                 className="h-full overflow-hidden"
               >
                 <StaffView 
-                  staff={staff} 
-                  onUpdateStaff={handleUpdateStaff}
+                  staff={allStaff} 
+                  onUpdateStaff={() => { fetchData(); }}
                   onDeleteStaff={handleDeleteStaff}
+                  onReactivateStaff={handleReactivateStaff}
                   data={data}
                 />
               </motion.div>

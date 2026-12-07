@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Plus, Edit, Trash, ChevronRight, Briefcase, Users, LayoutDashboard, Calendar, ArrowRight } from 'lucide-react';
+import { Plus, Edit, Archive, ChevronRight, Briefcase, Users, LayoutDashboard, Calendar, ArrowRight } from 'lucide-react';
 import { MacroAreaWithProjects, Staff, Company, Project, ProjectWithSprints } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { createProject, updateProject, deleteProject, setProjectMembers } from '../services/projects';
+import { createProject, updateProject, setProjectMembers } from '../services/projects';
+import { archiveItem } from '../services/archive';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 import { deleteErrorMessage } from '../lib/permissions';
@@ -83,17 +84,17 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
   const handleDeleteProject = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const confirmed = await confirm({
-      title: 'Excluir Projeto',
-      message: 'Deseja realmente excluir este projeto e todas as suas sprints?'
+      title: 'Arquivar Projeto',
+      message: 'Arquivar este projeto, com as sprints e tarefas dele? Ele some das telas, mas fica guardado em Arquivados e pode ser restaurado.'
     });
     if (!confirmed) return;
 
     try {
-      await deleteProject(id);
+      await archiveItem('project', id);
       
       const newData = allData.map(a => a.id === area.id ? { ...a, projects: a.projects.filter(p => p.id !== id) } : a);
       onUpdateData(newData);
-      toast.success('Projeto excluído com sucesso.');
+      toast.success('Projeto arquivado. Ele pode ser restaurado em Arquivados.');
     } catch (err: any) {
       toast.error(deleteErrorMessage(err, 'este projeto', area, staff));
     }
@@ -192,9 +193,9 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
                         <button 
                           onClick={(e) => handleDeleteProject(project.id, e)}
                           className="p-1 hover:bg-white/80 rounded transition-colors text-slate-400 hover:text-red-600 cursor-pointer"
-                          title="Excluir"
+                          title="Arquivar projeto"
                         >
-                          <Trash size={14} />
+                          <Archive size={14} />
                         </button>
                       </div>
                       <div className="w-8 h-8 rounded-full bg-white/60 flex items-center justify-center shrink-0 border border-white">

@@ -13,7 +13,8 @@ import { toast } from 'sonner';
 import { deleteErrorMessage, findMacroAreaOfTask } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
 import { supabase } from '../lib/supabase';
-import { updateTaskStatus, deleteTask, updateTask, replaceTaskChecklists } from '../services/tasks';
+import { updateTaskStatus, updateTask, replaceTaskChecklists } from '../services/tasks';
+import { archiveItem } from '../services/archive';
 import { createPersonalTask, updatePersonalTask, updatePersonalTaskStatus, deletePersonalTask, replacePersonalTaskChecklists } from '../services/personalTasks';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
@@ -270,14 +271,18 @@ export function MyActivitiesView({
   };
 
   const handleDeleteAnyTask = async (taskId: string) => {
-    const confirmed = await confirm({
-      title: 'Excluir Atividade',
-      message: 'Deseja realmente excluir esta atividade?'
-    });
-    if (!confirmed) return;
-
     const task = allMyTasks.find(t => t.id === taskId);
     const isPersonal = task?.isPersonal || taskId.startsWith('pt_');
+
+    // Atividade pessoal é excluída; tarefa da equipe é arquivada (fica em Arquivados).
+    const confirmed = await confirm(isPersonal ? {
+      title: 'Excluir Atividade',
+      message: 'Deseja realmente excluir esta atividade pessoal?'
+    } : {
+      title: 'Arquivar Tarefa',
+      message: 'Arquivar esta tarefa? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
+    });
+    if (!confirmed) return;
 
     try {
       if (isPersonal) {
@@ -287,7 +292,7 @@ export function MyActivitiesView({
         onUpdatePersonalTasks(personalTasks.filter(t => t.id !== taskId));
         toast.success('Atividade pessoal excluída com sucesso.');
       } else {
-        await deleteTask(taskId);
+        await archiveItem('task', taskId);
 
         const newData = data.map(area => ({
           ...area,
@@ -300,10 +305,10 @@ export function MyActivitiesView({
           }))
         }));
         onUpdateGlobalData(newData);
-        toast.success('Atividade excluída com sucesso.');
+        toast.success('Tarefa arquivada. Ela pode ser restaurada em Arquivados.');
       }
     } catch (err: any) {
-      toast.error(deleteErrorMessage(err, 'esta tarefa', findMacroAreaOfTask(data, taskId), staff));
+      toast.error(isPersonal ? 'Erro ao excluir atividade: ' + (err.message || 'Tente novamente.') : deleteErrorMessage(err, 'esta tarefa', findMacroAreaOfTask(data, taskId), staff));
     }
   };
 

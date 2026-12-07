@@ -21,7 +21,9 @@ export async function upsertProfile(id: string, fields: ProfileFields): Promise<
   if (error) throw error;
 }
 
-export async function deleteProfile(id: string): Promise<void> {
-  const { error } = await supabase.from('profiles').delete().eq('id', id);
+/** Desativa ou reativa o colaborador. Não apaga nada: tarefas e histórico continuam com ele. */
+export async function setProfileActive(id: string, active: boolean): Promise<void> {
+  const { data, error } = await supabase.from('profiles').update({ active }).eq('id', id).select('id');
   if (error) throw error;
+  if (!data || data.length === 0) throw Object.assign(new Error('Sem permissão.'), { code: '42501' });
 }
