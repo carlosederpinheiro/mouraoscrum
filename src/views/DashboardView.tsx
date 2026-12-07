@@ -2,12 +2,11 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Target, Briefcase, Users, LayoutDashboard, Search, Settings, FileText, ChevronRight, Calculator, CheckCircle2, TrendingUp, Clock, Calendar, MessageSquare, Zap, BarChart2, Plus, Rocket, AlertCircle, LineChart as LucideLineChart, ArrowRight, Edit, Trash, MapPin, CalendarDays, ExternalLink } from 'lucide-react';
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
-import { MacroAreaWithProjects, Staff, Task, MacroArea, CalendarEvent } from '../types';
+import { MacroAreaWithProjects, Staff, Task, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../lib/utils';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
-import { useConfirm } from '../hooks/useConfirm';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
@@ -37,16 +36,19 @@ export function DashboardView({
   onUpdateData, 
   staff = [],
   currentUser,
-  onNavigateToCalendar
+  onNavigateToCalendar,
+  onOpenMacroModal,
+  onDeleteMacroArea
 }: { 
   data: MacroAreaWithProjects[], 
   onNavigateToMacroArea: (id: string) => void,
   onUpdateData: (data: MacroAreaWithProjects[]) => void,
   staff?: Staff[],
   currentUser?: any,
-  onNavigateToCalendar?: () => void
+  onNavigateToCalendar?: () => void,
+  onOpenMacroModal: (area?: MacroAreaWithProjects, e?: React.MouseEvent) => void,
+  onDeleteMacroArea: (id: string, e: React.MouseEvent) => void
 }) {
-  const { confirm } = useConfirm();
   const [activeTab, setActiveTab] = useState<'overview' | 'metrics' | 'personal'>('overview');
   const [selectedUser, setSelectedUser] = useState<any | null>(null);
   const [isInterventionModalOpen, setIsInterventionModalOpen] = useState(false);
@@ -120,67 +122,8 @@ export function DashboardView({
     };
   }, []);
   
-  const [isMacroModalOpen, setIsMacroModalOpen] = useState(false);
-  const [editingMacroArea, setEditingMacroArea] = useState<MacroArea | null>(null);
-  const [newMacroTitle, setNewMacroTitle] = useState('');
-  const [newMacroPOId, setNewMacroPOId] = useState('');
-
   const [meetingDate, setMeetingDate] = useState('');
   const [meetingTime, setMeetingTime] = useState('');
-
-  const openMacroModal = (area?: MacroAreaWithProjects, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    if (area) {
-      setEditingMacroArea(area);
-      setNewMacroTitle(area.name);
-      setNewMacroPOId(area.po_id || '');
-    } else {
-      setEditingMacroArea(null);
-      setNewMacroTitle('');
-      setNewMacroPOId('');
-    }
-    setIsMacroModalOpen(true);
-  };
-
-  const handleDeleteMacroArea = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (data.length <= 1) {
-      toast.error("É necessário ter pelo menos uma macroárea.");
-      return;
-    }
-    const confirmed = await confirm({
-      title: 'Excluir Macroárea',
-      message: 'Deseja realmente excluir esta área estratégica e todos os seus projetos?'
-    });
-    if (confirmed) {
-      try {
-        const { error } = await supabase.from('macro_areas').delete().eq('id', id);
-        if (error) throw error;
-        onUpdateData(data.filter(a => a.id !== id));
-        toast.success('Macroárea excluída com sucesso.');
-      } catch (err: any) {
-        toast.error('Erro ao excluir macroárea: ' + (err.message || 'Tente novamente.'));
-      }
-    }
-  };
-
-  const handleSaveMacroArea = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newMacroTitle.trim()) return;
-
-    if (editingMacroArea) {
-      onUpdateData(data.map(a => a.id === editingMacroArea.id ? { ...a, name: newMacroTitle, po_id: newMacroPOId } : a));
-    } else {
-      const newArea: MacroAreaWithProjects = {
-        id: `ma_${Date.now()}`,
-        name: newMacroTitle,
-        po_id: newMacroPOId,
-        projects: []
-      };
-      onUpdateData([...data, newArea]);
-    }
-    setIsMacroModalOpen(false);
-  };
 
   const updateTaskInGlobalData = (taskId: string, updates: Partial<Task>) => {
     const newData = data.map(area => ({
@@ -851,7 +794,7 @@ export function DashboardView({
                 <p className="text-xs text-slate-400 font-medium">Navegação rápida por departamentos</p>
              </div>
              <button 
-               onClick={() => openMacroModal()}
+               onClick={() => onOpenMacroModal()}
                className="flex items-center gap-2 px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded-lg shadow-elegant hover:scale-105 transition-all uppercase tracking-wider"
              >
                 <Plus size={14} /> Nova Área
@@ -904,14 +847,14 @@ export function DashboardView({
                   <h3 className="text-base font-black text-slate-800 mb-5 group-hover:text-brand-primary transition-colors">{area.name}</h3>
                   <div className="absolute top-4 right-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-20">
                     <button 
-                      onClick={(e) => { e.stopPropagation(); openMacroModal(area, e); }}
+                      onClick={(e) => { e.stopPropagation(); onOpenMacroModal(area, e); }}
                       className="p-1.5 bg-white shadow-subtle rounded-lg text-slate-400 hover:text-brand-accent hover:scale-110 transition-all border border-slate-100"
                       title="Editar"
                     >
                       <Edit size={12} />
                     </button>
                     <button 
-                      onClick={(e) => { e.stopPropagation(); handleDeleteMacroArea(area.id, e); }}
+                      onClick={(e) => { e.stopPropagation(); onDeleteMacroArea(area.id, e); }}
                       className="p-1.5 bg-white shadow-subtle rounded-lg text-slate-400 hover:text-red-500 hover:scale-110 transition-all border border-slate-100"
                       title="Excluir"
                     >
@@ -1208,44 +1151,6 @@ export function DashboardView({
         </div>
       </Modal>
 
-      {/* Modal: Área Estratégica */}
-      <Modal 
-        isOpen={isMacroModalOpen} 
-        onClose={() => setIsMacroModalOpen(false)} 
-        title={editingMacroArea ? "Editar Área Estratégica" : "Nova Área Estratégica"}
-      >
-        <form onSubmit={handleSaveMacroArea} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Cargo / Título da Área</label>
-            <input 
-              type="text" 
-              value={newMacroTitle}
-              onChange={(e) => setNewMacroTitle(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all font-bold text-slate-800"
-              placeholder="Ex: Diretor de Operações"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Responsável (Product Owner)</label>
-            <select 
-              value={newMacroPOId}
-              onChange={(e) => setNewMacroPOId(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 transition-all font-bold text-slate-800"
-              required
-            >
-              <option value="">Selecione um membro do staff</option>
-              {staff.map(s => <option key={s.id} value={s.id}>{s.full_name} ({s.role})</option>)}
-            </select>
-          </div>
-          <button 
-            type="submit"
-            className="w-full py-4 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all"
-          >
-            {editingMacroArea ? "Salvar Alterações" : "Criar Área"}
-          </button>
-        </form>
-      </Modal>
     </div>
   );
 }

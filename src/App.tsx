@@ -93,6 +93,16 @@ import { ProjectView } from './views/ProjectView';
 import { CalendarView } from './views/CalendarView';
 
 // Icon Mapping
+const macroAreaErrorMessage = (err: any, action: 'salvar' | 'excluir') => {
+  if (err?.code === '42501') {
+    return `Você não tem permissão para ${action} macroáreas. Fale com um administrador.`;
+  }
+  if (err?.code === '23505') {
+    return 'Já existe uma macroárea com este nome.';
+  }
+  return `Erro ao ${action} macroárea: ` + (err?.message || 'Tente novamente.');
+};
+
 const getIconForMacroArea = (name: string) => {
   switch (name) {
     case 'Estudo de Viabilidade Econômica': return DollarSign;
@@ -322,19 +332,21 @@ export default function App() {
 
     try {
       if (editingMacroArea) {
-        const { error } = await supabase.from('macro_areas').update({ 
-          name: newMacroTitle, 
+        const { data: updated, error } = await supabase.from('macro_areas').update({ 
+          name: newMacroTitle.trim(), 
           po_id: newMacroPO || null 
-        }).eq('id', editingMacroArea.id);
+        }).eq('id', editingMacroArea.id).select();
         
         if (error) throw error;
+        // Com RLS, uma edição sem permissão não gera erro: apenas não altera nenhuma linha.
+        if (!updated || updated.length === 0) throw { code: '42501' };
         
         const newData = data.map(a => a.id === editingMacroArea.id ? { ...a, name: newMacroTitle, po_id: newMacroPO } : a);
         setData(newData);
         toast.success('Macroárea atualizada com sucesso.');
       } else {
         const { data: inserted, error } = await supabase.from('macro_areas').insert({
-          name: newMacroTitle,
+          name: newMacroTitle.trim(),
           po_id: newMacroPO || null
         }).select().single();
         
@@ -358,7 +370,7 @@ export default function App() {
       setNewMacroTitle('');
       setNewMacroPO('');
     } catch (err: any) {
-      toast.error('Erro ao salvar macroárea: ' + (err.message || 'Verifique se já existe uma área com este nome.'));
+      toast.error(macroAreaErrorMessage(err, 'salvar'));
     }
   };
 
@@ -375,15 +387,17 @@ export default function App() {
     if (!confirmed) return;
     
     try {
-      const { error } = await supabase.from('macro_areas').delete().eq('id', id);
+      const { data: deleted, error } = await supabase.from('macro_areas').delete().eq('id', id).select();
       if (error) throw error;
+      // Com RLS, uma exclusão sem permissão não gera erro: apenas não remove nenhuma linha.
+      if (!deleted || deleted.length === 0) throw { code: '42501' };
       
       const newData = data.filter(a => a.id !== id);
       setData(newData);
       if (activeMacroAreaId === id) navigateToDashboard();
       toast.success('Macroárea excluída com sucesso.');
     } catch (err: any) {
-      toast.error('Erro ao excluir macroárea: ' + (err.message || 'Tente novamente.'));
+      toast.error(macroAreaErrorMessage(err, 'excluir'));
     }
   };
 
@@ -973,6 +987,8 @@ export default function App() {
                   staff={staff}
                   currentUser={currentUser}
                   onNavigateToCalendar={navigateToCalendar}
+                  onOpenMacroModal={openMacroModal}
+                  onDeleteMacroArea={handleDeleteMacroArea}
                 />
               </motion.div>
             ) : !activeProjectId ? (
