@@ -89,6 +89,14 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
     }
   }
 
+  // Tarefa nova em projeto com cliente: já vem com a empresa do projeto.
+  const projectCompanyId = (projectContext as ProjectWithSprints | undefined)?.company_id;
+  useEffect(() => {
+    if (isOpen && !task && !newTaskCompanyId && projectCompanyId) {
+      setNewTaskCompanyId(projectCompanyId);
+    }
+  }, [isOpen, task, newTaskCompanyId, projectCompanyId]);
+
   // Preencher sprint_id se nao tiver e houver sprints disponiveis
   useEffect(() => {
     if (!newTaskSprintId && availableSprints.length > 0 && isOpen && !task) {
@@ -109,6 +117,11 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
   const handleSaveTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTaskTitle.trim() || !newTaskSprintId || !newTaskProjectId || !activeMacroArea || !projectContext) return;
+    // Toda tarefa é de alguma empresa cliente.
+    if (!newTaskCompanyId) {
+      toast.error('Escolha a empresa (cliente) desta tarefa.');
+      return;
+    }
 
     try {
       let taskId = task?.id;
@@ -263,10 +276,10 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label>
-                    <Building2 size={16} className="text-slate-500" /> Empresa
+                    <Building2 size={16} className="text-slate-500" /> Empresa (cliente) *
                   </Label>
-                  <Select value={newTaskCompanyId} onChange={(e) => setNewTaskCompanyId(e.target.value)}>
-                    <option value="">Nenhuma</option>
+                  <Select value={newTaskCompanyId} onChange={(e) => setNewTaskCompanyId(e.target.value)} required>
+                    <option value="" disabled>Selecione a empresa…</option>
                     {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </Select>
                 </div>

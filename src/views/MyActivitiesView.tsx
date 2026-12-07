@@ -76,7 +76,9 @@ export function MyActivitiesView({
           sprint.tasks.forEach(task => {
             const isAssignedToMe = !!currentUser?.id && (task.assignee_ids || []).includes(currentUser.id);
             if (isAssignedToMe) {
-              const company = companies.find(c => c.id === project.company_id);
+              // A empresa é a da tarefa; a do projeto só entra se a tarefa não tiver.
+              const companyId = task.company_id || project.company_id;
+              const company = companies.find(c => c.id === companyId);
               tasks.push({
                 ...task,
                 macroAreaId: area.id,
@@ -86,7 +88,7 @@ export function MyActivitiesView({
                 projectTitle: project.name,
                 sprintTitle: sprint.title,
                 isPersonal: false,
-                company_id: project.company_id,
+                company_id: companyId,
                 companyName: company?.name
               });
             }
@@ -200,11 +202,16 @@ export function MyActivitiesView({
           } : t));
           toast.success('Atividade pessoal atualizada com sucesso.');
         } else {
-          // Corporate Task Update
+          // Corporate Task Update: toda tarefa da equipe é de alguma empresa.
+          if (!newTaskCompanyId) {
+            toast.error('Escolha a empresa (cliente) desta tarefa.');
+            return;
+          }
           await updateTask(editingTask.id, {
             title: newTaskTitle,
             due_date: newTaskDeadline || null,
-            priority: newTaskPriority
+            priority: newTaskPriority,
+            company_id: newTaskCompanyId
           });
           await replaceTaskChecklists(editingTask.id, newTaskChecklists);
 
@@ -220,6 +227,8 @@ export function MyActivitiesView({
                     title: newTaskTitle, 
                     due_date: newTaskDeadline || undefined,
                     priority: newTaskPriority,
+                    company_id: newTaskCompanyId,
+                    companyName: companies.find(c => c.id === newTaskCompanyId)?.name,
                     checklists: newTaskChecklists.map((c, idx) => ({ id: c.id || `temp-${idx}`, task_id: editingTask.id, title: c.title, is_completed: c.is_completed }))
                   } : task
                 )
@@ -592,12 +601,13 @@ export function MyActivitiesView({
             </div>
           </div>
           <div>
-            <Label>Empresa / Cliente (Opcional)</Label>
+            <Label>{editingTask && !editingTask.isPersonal ? 'Empresa / Cliente *' : 'Empresa / Cliente (Opcional)'}</Label>
             <Select 
               value={newTaskCompanyId}
               onChange={(e) => setNewTaskCompanyId(e.target.value)}
+              required={!!editingTask && !editingTask.isPersonal}
             >
-              <option value="">Nenhuma</option>
+              <option value="">{editingTask && !editingTask.isPersonal ? 'Selecione a empresa…' : 'Nenhuma'}</option>
               {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </div>
