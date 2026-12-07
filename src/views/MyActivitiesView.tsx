@@ -12,6 +12,7 @@ import { TaskCard } from '../components/kanban/TaskCard';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { supabase } from '../lib/supabase';
+import { Button } from '../components/ui/Button';
 
 export function MyActivitiesView({ 
   data, 
@@ -425,7 +426,7 @@ export function MyActivitiesView({
             <h3 className="text-2xl font-bold text-slate-800">Minhas Atividades</h3>
           </div>
           <div className="flex items-center gap-3">
-            <button 
+            <Button
               onClick={() => {
                 setEditingTask(null);
                 setNewTaskTitle('');
@@ -436,10 +437,9 @@ export function MyActivitiesView({
                 setNewChecklistTitle('');
                 setIsPersonalModalOpen(true);
               }}
-              className="flex items-center gap-2 px-4 py-2.5 bg-brand-primary text-white rounded-xl text-xs font-bold shadow-elegant hover:scale-105 active:scale-95 transition-all cursor-pointer uppercase tracking-wider"
             >
               <Plus size={16} strokeWidth={3} /> Nova Atividade Pessoal
-            </button>
+            </Button>
             <div className="px-4 py-2 bg-brand-primary/5 rounded-lg border border-brand-primary/10">
               <span className="text-xs font-bold text-brand-primary/60 uppercase block mb-0.5">Total de Tarefas</span>
               <span className="text-lg font-black text-brand-primary">{filteredTasks.length}</span>
@@ -710,12 +710,11 @@ export function MyActivitiesView({
             </div>
           </div>
 
-          <button 
+          <Button size="lg" fullWidth className="mt-2"
             type="submit"
-            className="w-full py-3.5 bg-brand-primary text-white rounded-xl text-xs font-bold shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all uppercase tracking-wider mt-2"
           >
             {editingTask ? "Salvar Alterações" : "Criar Atividade"}
-          </button>
+          </Button>
         </form>
       </Modal>
     </div>

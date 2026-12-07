@@ -12,6 +12,8 @@ import { TaskEditModal } from '../components/kanban/TaskEditModal';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { mapStatusToDB, cn } from '../lib/utils';
+import { Button } from '../components/ui/Button';
+import { AvatarGroup } from '../components/ui/Avatar';
 
 export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, allData, companies = [], staff = [] }: { project: ProjectWithSprints, activeMacroArea: MacroAreaWithProjects, onBack: () => void, onUpdateData: (data: MacroAreaWithProjects[]) => void, allData: MacroAreaWithProjects[], companies?: Company[], staff?: Staff[] }) {
   const { confirm } = useConfirm();
@@ -340,21 +342,14 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
               </div>
               {(project as any).staff_ids && (project as any).staff_ids.length > 0 && (
                 <div className="flex items-center gap-2 border-l border-slate-100 pl-4 ml-2">
-                  <div className="flex -space-x-1.5">
-                    {(project as any).staff_ids.map((sid: string) => {
-                      const member = staff.find(s => s.id === sid);
-                      if (!member) return null;
-                      return (
-                        <img 
-                          key={sid}
-                          src={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name)}&background=random`} 
-                          alt={member.full_name}
-                          title={`${member.full_name} (${member.role})`}
-                          className="w-6 h-6 rounded-full ring-2 ring-white object-cover shadow-sm"
-                        />
-                      );
-                    })}
-                  </div>
+                  <AvatarGroup
+                    size="sm"
+                    max={5}
+                    people={(project as any).staff_ids
+                      .map((sid: string) => staff.find(s => s.id === sid))
+                      .filter(Boolean)
+                      .map((m: Staff) => ({ name: m.full_name, src: m.avatar_url, title: `${m.full_name} (${m.role})` }))}
+                  />
                   <span className="text-[9px] font-bold text-slate-400 font-bold uppercase tracking-wider hidden sm:inline">{(project as any).staff_ids.length} MEMBROS</span>
                 </div>
               )}
@@ -391,18 +386,16 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
           </div>
 
           <div className="flex gap-2 w-full sm:w-auto">
-            <button 
+            <Button className="flex-1"
               onClick={() => openSprintModal()}
-              className="flex-1 px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded shadow-lg flex items-center justify-center gap-2 hover:bg-brand-secondary transition-colors whitespace-nowrap"
             >
               <Plus size={14} /> NOVA SPRINT
-            </button>
-            <button 
+            </Button>
+            <Button variant="outline" className="flex-1 md:hidden"
               onClick={onBack}
-              className="flex-1 px-4 py-2 bg-white text-slate-700 border border-slate-200 text-xs font-bold rounded shadow-sm hover:bg-slate-50 transition-colors whitespace-nowrap md:hidden"
             >
               VOLTAR
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -459,11 +452,11 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
             </select>
           </div>
           <div className="flex gap-2 mt-2">
-            <button type="submit" className="flex-1 py-3 bg-brand-primary text-white font-bold text-sm rounded-lg hover:bg-brand-secondary transition-colors">
+            <Button size="lg" className="flex-1" type="submit">
               {editingSprint ? "SALVAR ALTERAÇÕES" : "CRIAR SPRINT"}
-            </button>
+            </Button>
             {editingSprint && (
-              <button 
+              <Button variant="danger-soft" size="lg"
                 type="button" 
                 onClick={() => {
                   if (editingSprint) {
@@ -471,11 +464,10 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
                     setIsSprintModalOpen(false);
                   }
                 }}
-                className="px-4 py-3 bg-red-50 text-red-600 font-bold text-sm rounded-lg hover:bg-red-100 transition-colors"
                 title="Excluir Sprint"
               >
                 <Trash size={18} />
-              </button>
+              </Button>
             )}
           </div>
         </form>

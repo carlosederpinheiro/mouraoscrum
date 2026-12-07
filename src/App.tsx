@@ -76,6 +76,9 @@ import { useAuth } from './hooks/useAuth';
 import { useScrumData } from './hooks/useScrumData';
 import { Logo } from './components/shared/Logo';
 import { Modal } from './components/shared/Modal';
+import { Button } from './components/ui/Button';
+import { Avatar } from './components/ui/Avatar';
+import { StaffPicker } from './components/ui/StaffPicker';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus } from './lib/utils';
 import { TaskCard } from './components/kanban/TaskCard';
 import { TaskColumn } from './components/kanban/TaskColumn';
@@ -871,13 +874,7 @@ export default function App() {
                   <p className="text-xs text-slate-500 font-medium tracking-tight">{currentUser.role === 'admin' ? 'Administrador' : currentUser.role}</p>
                 </div>
                 <div className="relative">
-                  <div className="w-9 h-9 rounded-full bg-brand-surface border border-white/10 flex items-center justify-center font-black text-brand-accent text-sm shadow-sm group-hover:scale-105 transition-all overflow-hidden">
-                    {currentUser.avatar_url ? (
-                      <img src={currentUser.avatar_url} alt={currentUser.full_name} className="w-full h-full object-cover" />
-                    ) : (
-                      currentUser.full_name.split(' ').map(n => n[0]).join('')
-                    )}
-                  </div>
+                  <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="md" className="border border-white/10 shadow-sm group-hover:scale-105 transition-all" />
                   <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-brand-noir" />
                 </div>
                 <ChevronDown size={14} className={cn("text-slate-500 group-hover:text-white transition-colors", isProfileView && "rotate-180")} />
@@ -1041,15 +1038,12 @@ export default function App() {
             <input type="text" autoFocus value={newMacroTitle} onChange={(e) => setNewMacroTitle(e.target.value)} placeholder="Ex: Financeiro" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Product Owner</label>
-            <select value={newMacroPO} onChange={(e) => setNewMacroPO(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium cursor-pointer transition-all hover:border-brand-accent/50">
-              <option value="">Nenhum PO Atribuído</option>
-              {staff.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
-            </select>
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Product Owner (opcional)</label>
+            <StaffPicker staff={staff} value={newMacroPO} onChange={setNewMacroPO} />
           </div>
-          <button type="submit" className="w-full py-3 bg-brand-primary text-white font-bold text-sm rounded-lg hover:bg-brand-secondary transition-colors mt-2">
+          <Button size="lg" fullWidth type="submit">
             {editingMacroArea ? "SALVAR ALTERAÇÕES" : "CRIAR MACROÁREA"}
-          </button>
+          </Button>
         </form>
       </Modal>
         </div>

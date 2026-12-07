@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal } from './Modal';
 import { AlertTriangle, Info } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { Button } from '../ui/Button';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -36,21 +37,16 @@ export function ConfirmDialog({
         </p>
 
         <div className="flex items-center gap-3 w-full mt-6 pt-4 border-t border-slate-100">
-          <button 
+          <Button variant="outline" className="flex-1"
             onClick={onCancel}
-            className="flex-1 px-4 py-2.5 bg-slate-50 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-100 transition-colors uppercase tracking-wider border border-slate-200"
           >
             {cancelText}
-          </button>
-          <button 
+          </Button>
+          <Button variant={destructive ? "danger" : "primary"} className="flex-1"
             onClick={onConfirm}
-            className={cn(
-              "flex-1 px-4 py-2.5 text-white text-xs font-bold rounded-xl shadow-elegant transition-all uppercase tracking-wider",
-              destructive ? "bg-red-500 hover:bg-red-600" : "bg-brand-primary hover:bg-brand-accent"
-            )}
           >
             {confirmText}
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

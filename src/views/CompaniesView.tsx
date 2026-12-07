@@ -12,6 +12,7 @@ import { TaskCard } from '../components/kanban/TaskCard';
 import { DroppableColumn } from '../components/kanban/DroppableColumn';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
 import { mapStatusToDB } from '../lib/utils';
+import { Button } from '../components/ui/Button';
 
 export function CompaniesView({ 
   companies, 
@@ -343,12 +344,11 @@ export function CompaniesView({
           <h3 className="text-3xl font-black text-slate-900 tracking-tight">Empresas</h3>
           <p className="text-sm text-slate-500 font-medium mt-1">Gerencie as informações das empresas atendidas pela Mourão.</p>
         </div>
-        <button 
+        <Button size="lg"
           onClick={() => openModal()}
-          className="flex items-center gap-2 px-6 py-3 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-elegant hover:scale-105 active:scale-95 transition-all uppercase tracking-wider cursor-pointer"
         >
           <Plus size={18} /> Cadastrar Empresa
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -438,9 +438,9 @@ export function CompaniesView({
               />
             </div>
           </div>
-          <button type="submit" className="w-full py-4 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all mt-4 cursor-pointer">
+          <Button size="lg" fullWidth className="mt-4" type="submit">
             {editingCompany ? "SALVAR ALTERAÇÕES" : "CADASTRAR EMPRESA"}
-          </button>
+          </Button>
         </form>
       </Modal>
     </div>

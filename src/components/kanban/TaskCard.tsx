@@ -3,7 +3,8 @@ import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'motion/react';
 import { Clock, Edit, Trash, GripHorizontal, MoreHorizontal, CheckSquare } from 'lucide-react';
 import { EnrichedTask } from '../../types';
-import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../../lib/utils';
+import { cn, getPriorityColor, getPriorityLabel, calculateDueDateStatus, findStaffByName, formatDate } from '../../lib/utils';
+import { Avatar } from '../ui/Avatar';
 
 export function TaskCard({ 
   task, 
@@ -142,23 +143,16 @@ export function TaskCard({
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter hidden sm:block">PO/Resp:</span>
             <div className="flex -space-x-1.5">
               {task.assignees.map((assignee, idx) => {
-                const staffMember = staff?.find(s => 
-                  s.full_name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === 
-                  assignee.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                );
-                
+                const staffMember = findStaffByName(staff, assignee);
                 return (
-                  <div 
-                    key={idx} 
-                    title={assignee}
-                    className="w-6 h-6 rounded-full bg-slate-200 border-2 border-white flex items-center justify-center text-[10px] font-bold text-slate-600 shadow-sm z-10 hover:z-20 transition-all hover:scale-110 overflow-hidden"
-                  >
-                    {staffMember?.avatar_url ? (
-                      <img src={staffMember.avatar_url} alt={assignee} className="w-full h-full object-cover" />
-                    ) : (
-                      getInitials(assignee)
-                    )}
-                  </div>
+                  <Avatar
+                    key={idx}
+                    name={assignee}
+                    src={staffMember?.avatar_url}
+                    size="sm"
+                    ring
+                    className="shadow-sm z-10 hover:z-20 transition-all hover:scale-110"
+                  />
                 );
               })}
             </div>

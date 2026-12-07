@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { Modal } from '../shared/Modal';
 import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
 import { mapStatusToDB } from '../../lib/utils';
-import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { StaffPicker } from '../ui/StaffPicker';
+import { Button } from '../ui/Button';
 
 interface TaskEditModalProps {
   isOpen: boolean;
@@ -104,12 +105,6 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
 
   const removeChecklist = (index: number) => {
     setNewTaskChecklists(newTaskChecklists.filter((_, i) => i !== index));
-  };
-
-  const toggleAssignee = (profileId: string) => {
-    setNewTaskAssigneeIds(prev => 
-      prev.includes(profileId) ? prev.filter(id => id !== profileId) : [...prev, profileId]
-    );
   };
 
   const handleSaveTask = async (e: React.FormEvent) => {
@@ -239,9 +234,9 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
                 </label>
                 <div className="flex gap-2 mb-4">
                   <input type="text" value={newChecklistTitle} onChange={(e) => setNewChecklistTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addChecklist())} placeholder="Adicionar novo item ao checklist..." className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-accent focus:outline-none font-medium" />
-                  <button type="button" onClick={addChecklist} className="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary/90 transition-colors cursor-pointer shadow-sm">
+                  <Button variant="primary" type="button" onClick={addChecklist}>
                     <Plus size={20} />
-                  </button>
+                  </Button>
                 </div>
                 <div className="space-y-2.5">
                   {newTaskChecklists.map((checklist, index) => (
@@ -315,32 +310,23 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
 
               <div>
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Users size={16} className="text-purple-500" /> Equipe do Projeto
+                  <Users size={16} className="text-purple-500" /> Responsáveis
                 </label>
-                <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-inner max-h-[180px] overflow-y-auto custom-scrollbar">
-                   {availableStaffIds.map(sid => {
-                     const member = staff.find(s => s.id === sid);
-                     if (!member) return null;
-                     const isSelected = newTaskAssigneeIds.includes(sid);
-                     return (
-                       <div key={sid} onClick={() => toggleAssignee(sid)} className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-all border-2 ${isSelected ? 'bg-brand-accent/5 border-brand-accent' : 'bg-white border-transparent hover:border-slate-300'}`}>
-                         <ImageWithFallback src={member.avatar_url || ''} alt={member.full_name} className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm" />
-                         <span className={`text-xs font-bold truncate ${isSelected ? 'text-brand-accent' : 'text-slate-600'}`}>{member.full_name}</span>
-                       </div>
-                     )
-                   })}
-                   {availableStaffIds.length === 0 && (
-                     <div className="col-span-2 text-sm text-slate-400 font-medium text-center py-4">Nenhum membro vinculado ao projeto.</div>
-                   )}
-                </div>
+                <StaffPicker
+                  multiple
+                  staff={staff.filter(s => availableStaffIds.includes(s.id))}
+                  value={newTaskAssigneeIds}
+                  onChange={setNewTaskAssigneeIds}
+                  emptyMessage="Nenhum membro vinculado ao projeto."
+                />
               </div>
             </div>
           </div>
 
           <div className="pt-6 mt-8 border-t border-slate-100">
-            <button type="submit" className="w-full py-4 bg-brand-primary text-white text-sm font-black rounded-xl uppercase tracking-widest shadow-elegant hover:scale-[1.02] hover:bg-brand-secondary active:scale-[0.98] transition-all cursor-pointer">
+            <Button size="lg" fullWidth type="submit">
               {task ? "SALVAR ALTERAÇÕES DA TAREFA" : "CRIAR NOVA TAREFA"}
-            </button>
+            </Button>
           </div>
         </form>
     </Modal>
