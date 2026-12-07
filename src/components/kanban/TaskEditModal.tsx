@@ -3,7 +3,7 @@ import { Plus, X, Trash2, Calendar, Target, Clock, AlertTriangle, Building2, Ali
 import { createTask, updateTask, setTaskAssignees, replaceTaskChecklists } from '../../services/tasks';
 import { toast } from 'sonner';
 import { Modal } from '../shared/Modal';
-import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
+import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, TaskPriority, Project, ProjectWithSprints, Sprint } from '../../types';
 import { mapStatusToDB, findStaffByName } from '../../lib/utils';
 import { StaffPicker } from '../ui/StaffPicker';
 import { Button } from '../ui/Button';
@@ -72,7 +72,7 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
   // Derived dados baseados no projeto selecionado
   let availableSprints: Sprint[] = [];
   let availableStaffIds: string[] = [];
-  let projectContext: Project | undefined;
+  let projectContext: ProjectWithSprints | undefined;
   let activeMacroArea: any = undefined;
 
   if (newTaskProjectId) {

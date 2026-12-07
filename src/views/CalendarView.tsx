@@ -19,33 +19,16 @@ import {
   X
 } from 'lucide-react';
 import { CalendarEvent } from '../types';
-import { supabase } from '../lib/supabase';
+import { listEvents, createEvent, updateEvent, deleteEvent, subscribeToEvents } from '../services/calendarEvents';
+import { formatLocalDate, calculateOneHourLater } from '../lib/dates';
+import { DayEventsModal } from './calendar/DayEventsModal';
+import { EventDetailModal } from './calendar/EventDetailModal';
 import { Modal } from '../components/shared/Modal';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
 import { Input, Textarea, Label, ModalFooter } from '../components/ui/Field';
-
-// Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
-const formatLocalDate = (d: Date): string => {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-// Helper para calcular horário sugerido 1h após o início (HH:mm)
-const calculateOneHourLater = (timeStr: string): string => {
-  if (!timeStr) return '';
-  const parts = timeStr.split(':');
-  if (parts.length < 2) return '';
-  const h = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10);
-  if (isNaN(h) || isNaN(m)) return '';
-  const nextH = (h + 1) % 24;
-  return `${String(nextH).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-};
 
 export function CalendarView() {
   const { confirm } = useConfirm();
@@ -80,13 +63,7 @@ export function CalendarView() {
   const fetchEvents = async (showLoading = true) => {
     if (showLoading) setIsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('calendar_events')
-        .select('*')
-        .order('start_time', { ascending: true });
-
-      if (error) throw error;
-      setEvents((data as CalendarEvent[]) || []);
+      setEvents(await listEvents());
     } catch (err: any) {
       toast.error('Erro ao carregar eventos: ' + (err.message || 'Tente novamente.'));
     } finally {
@@ -98,21 +75,8 @@ export function CalendarView() {
   useEffect(() => {
     fetchEvents();
 
-    // Supabase Realtime
-    const channel = supabase
-      .channel('calendar_events_realtime')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'calendar_events' },
-        () => {
-          fetchEvents(false);
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    // Atualiza em tempo real quando a agenda muda (inclusive pelo Apple Calendar)
+    return subscribeToEvents('calendar_events_realtime', () => fetchEvents(false));
   }, []);
 
   const handleRefresh = async () => {
@@ -368,40 +332,20 @@ export function CalendarView() {
         endIso = new Date(`${formEndDate || formStartDate}T${formEndTime}:00`).toISOString();
       }
 
-      if (editingEventId) {
-        const { error } = await supabase
-          .from('calendar_events')
-          .update({
-            title: formTitle.trim(),
-            description: formDescription.trim() || null,
-            location: formLocation.trim() || null,
-            start_time: startIso,
-            end_time: endIso,
-            all_day: formAllDay,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', editingEventId);
+      const fields = {
+        title: formTitle.trim(),
+        description: formDescription.trim() || null,
+        location: formLocation.trim() || null,
+        start_time: startIso,
+        end_time: endIso,
+        all_day: formAllDay,
+      };
 
-        if (error) throw error;
+      if (editingEventId) {
+        await updateEvent(editingEventId, fields);
         toast.success('Evento atualizado e sincronizado com o Apple Calendar!');
       } else {
-        const newId = crypto.randomUUID();
-        const { error } = await supabase
-          .from('calendar_events')
-          .insert({
-            id: newId,
-            title: formTitle.trim(),
-            description: formDescription.trim() || null,
-            location: formLocation.trim() || null,
-            start_time: startIso,
-            end_time: endIso,
-            all_day: formAllDay,
-            calendar_name: 'Mourão Consultoria Econômica',
-            status: 'CONFIRMED',
-            source: 'system'
-          });
-
-        if (error) throw error;
+        await createEvent(fields);
         toast.success('Compromisso criado e enviado para o Apple Calendar!');
       }
 
@@ -424,12 +368,7 @@ export function CalendarView() {
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase
-        .from('calendar_events')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
+      await deleteEvent(id);
       toast.success('Evento removido da agenda e do Apple Calendar.');
       setIsDetailModalOpen(false);
       setIsDayEventsModalOpen(false);
@@ -872,55 +811,17 @@ export function CalendarView() {
         )}
       </div>
 
-      {/* MODAL: Todos os Eventos do Dia (+X mais) */}
-      <Modal
+      <DayEventsModal
         isOpen={isDayEventsModalOpen}
         onClose={() => setIsDayEventsModalOpen(false)}
-        title={selectedDayDate ? `Compromissos de ${new Date(`${selectedDayDate}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Compromissos do Dia'}
-        maxWidth="max-w-lg"
-      >
-        <div className="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1">
-          {selectedDayEvents.map((ev) => {
-            const startTimeFormatted = ev.all_day
-              ? 'Dia todo'
-              : new Date(ev.start_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-            return (
-              <div
-                key={ev.id}
-                onClick={() => {
-                  setSelectedEvent(ev);
-                  setIsDetailModalOpen(true);
-                  setIsDayEventsModalOpen(false);
-                }}
-                className="p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-all cursor-pointer flex items-center justify-between gap-3 shadow-2xs"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[10px] font-bold text-brand-primary uppercase">
-                      {startTimeFormatted}
-                    </span>
-                    {ev.location && (
-                      <span className="text-[10px] text-slate-400 truncate flex items-center gap-0.5">
-                        <MapPin size={10} />
-                        {ev.location}
-                      </span>
-                    )}
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-800 truncate">{ev.title}</h4>
-                </div>
-
-                <span className={cn(
-                  "text-[9px] font-bold px-2 py-0.5 rounded-full border shrink-0",
-                  ev.source === 'apple' ? "bg-slate-50 border-slate-200 text-slate-600" : "bg-emerald-50 border-emerald-200 text-emerald-700"
-                )}>
-                  {ev.source === 'apple' ? 'iCloud' : 'Sistema'}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </Modal>
+        date={selectedDayDate}
+        events={selectedDayEvents}
+        onSelectEvent={(ev) => {
+          setSelectedEvent(ev);
+          setIsDetailModalOpen(true);
+          setIsDayEventsModalOpen(false);
+        }}
+      />
 
       {/* MODAL: Criar / Editar Compromisso */}
       <Modal
@@ -1050,82 +951,13 @@ export function CalendarView() {
         </form>
       </Modal>
 
-      {/* MODAL: Detalhes do Evento */}
-      <Modal
+      <EventDetailModal
         isOpen={isDetailModalOpen}
         onClose={() => setIsDetailModalOpen(false)}
-        title="Detalhes do Compromisso"
-        maxWidth="max-w-md"
-      >
-        {selectedEvent && (
-          <div className="space-y-4">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-brand-primary">
-                {selectedEvent.all_day ? 'Evento de Dia Inteiro' : 'Compromisso com Hora Marcada'}
-              </span>
-              <h3 className="text-lg font-bold text-slate-800 leading-snug mt-0.5">
-                {selectedEvent.title}
-              </h3>
-            </div>
-
-            <div className="space-y-2.5 text-xs text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-100">
-              <div className="flex items-center gap-2">
-                <Clock size={15} className="text-slate-400 shrink-0" />
-                <span>
-                  {new Date(selectedEvent.start_time).toLocaleDateString('pt-BR', {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric'
-                  })}
-                  {!selectedEvent.all_day && (
-                    <> às {new Date(selectedEvent.start_time).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</>
-                  )}
-                </span>
-              </div>
-
-              {selectedEvent.location && (
-                <div className="flex items-center gap-2">
-                  <MapPin size={15} className="text-slate-400 shrink-0" />
-                  <span className="font-semibold">{selectedEvent.location}</span>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <Info size={15} className="text-slate-400 shrink-0" />
-                <span>Calendário: <strong>{selectedEvent.calendar_name}</strong></span>
-              </div>
-            </div>
-
-            {selectedEvent.description && (
-              <div>
-                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Descrição</h4>
-                <p className="text-xs text-slate-600 whitespace-pre-wrap bg-slate-50 p-3 rounded-xl border border-slate-100">
-                  {selectedEvent.description}
-                </p>
-              </div>
-            )}
-
-            <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-              <Button variant="danger-soft" size="sm"
-                onClick={() => handleDeleteEvent(selectedEvent.id)}
-              >
-                <Trash2 size={14} />
-                <span>Excluir</span>
-              </Button>
-
-              <div className="flex items-center gap-2">
-                <Button variant="secondary"
-                  onClick={() => openEditModal(selectedEvent)}
-                >
-                  <Edit3 size={14} />
-                  <span>Editar</span>
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
+        event={selectedEvent}
+        onDelete={handleDeleteEvent}
+        onEdit={openEditModal}
+      />
     </div>
   );
 }

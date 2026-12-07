@@ -5,7 +5,6 @@ import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, u
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { supabase } from '../lib/supabase';
 import { createSprint, updateSprint, deleteSprint } from '../services/sprints';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { TaskColumn } from '../components/kanban/TaskColumn';

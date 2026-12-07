@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { Plus, Briefcase, Edit, Trash, FileText, Users, ChevronLeft, ListTodo, TrendingUp, CheckCircle2 } from 'lucide-react';
 import { Company, MacroAreaWithProjects, EnrichedTask, TaskStatus, Staff } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { supabase } from '../lib/supabase';
 import { createCompany, updateCompany, deleteCompany } from '../services/companies';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { toast } from 'sonner';

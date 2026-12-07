@@ -3,7 +3,6 @@ import { motion } from 'motion/react';
 import { Plus, Edit, Trash, ChevronRight, Briefcase, Users, LayoutDashboard, Calendar, ArrowRight } from 'lucide-react';
 import { MacroAreaWithProjects, Staff, Company, Project, ProjectWithSprints } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { supabase } from '../lib/supabase';
 import { createProject, updateProject, deleteProject, setProjectMembers } from '../services/projects';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';

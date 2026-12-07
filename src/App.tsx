@@ -71,21 +71,20 @@ import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from './lib/supabase';
 import { createMacroArea, updateMacroArea, deleteMacroArea } from './services/macroAreas';
-import { mockData as initialMockData, mockCompanies as initialCompanies, mockStaff as initialStaff } from './data';
 import { MacroArea, MacroAreaWithProjects, Project, ProjectWithSprints, Sprint, SprintWithTasks, TaskStatus, Task, TaskPriority, Company, Staff, EnrichedTask } from './types';
 import { useAuth } from './hooks/useAuth';
 import { useScrumData } from './hooks/useScrumData';
 import { Logo } from './components/shared/Logo';
 import { Modal } from './components/shared/Modal';
 import { Button } from './components/ui/Button';
+import { getIconForMacroArea } from './lib/macroAreaIcons';
+import { useGlobalSearch } from './hooks/useGlobalSearch';
+import { useMyNotifications } from './hooks/useMyNotifications';
 import { Input, Label } from './components/ui/Field';
 import { Avatar } from './components/ui/Avatar';
 import { StaffPicker } from './components/ui/StaffPicker';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus } from './lib/utils';
 import { TaskCard } from './components/kanban/TaskCard';
-import { TaskColumn } from './components/kanban/TaskColumn';
-import { DroppableColumn } from './components/kanban/DroppableColumn';
-import { DraggableTaskCard } from './components/kanban/DraggableTaskCard';
 import { CompaniesView } from './views/CompaniesView';
 import { ProfileView } from './views/ProfileView';
 import { StaffView } from './views/StaffView';
@@ -106,19 +105,6 @@ const macroAreaErrorMessage = (err: any, action: 'salvar' | 'excluir') => {
     return 'Já existe uma macroárea com este nome.';
   }
   return `Erro ao ${action} macroárea: ` + (err?.message || 'Tente novamente.');
-};
-
-const getIconForMacroArea = (name: string) => {
-  switch (name) {
-    case 'Estudo de Viabilidade Econômica': return DollarSign;
-    case 'Contábil': return Calculator;
-    case 'Cursos': return GraduationCap;
-    case 'Estudo de Competitividade': return Target;
-    case 'Competitividade': return FileText;
-    case 'Projetos': return Briefcase;
-    case 'PPB': return Lightbulb;
-    default: return Settings;
-  }
 };
 
 export default function App() {
@@ -183,82 +169,9 @@ export default function App() {
     setIsSearchFocused(false);
   };
 
-  const searchResults = useMemo(() => {
-    if (!searchQuery.trim()) return { projects: [], companies: [], tasks: [] };
-    const query = searchQuery.toLowerCase();
-    
-    const matchedProjects: { project: Project, macroArea: MacroAreaWithProjects }[] = [];
-    const matchedTasks: { task: EnrichedTask, project: Project, macroArea: MacroAreaWithProjects }[] = [];
-    
-    data.forEach(ma => {
-      ma.projects.forEach(p => {
-        if (p.name.toLowerCase().includes(query)) {
-          matchedProjects.push({ project: p, macroArea: ma });
-        }
-        p.sprints.forEach(s => {
-          s.tasks.forEach(t => {
-            if (t.title.toLowerCase().includes(query) || t.companyName?.toLowerCase().includes(query)) {
-              matchedTasks.push({ task: t as EnrichedTask, project: p, macroArea: ma });
-            }
-          });
-        });
-      });
-    });
+  const searchResults = useGlobalSearch(searchQuery, data, companies);
 
-    const matchedCompanies = companies.filter(c => 
-      c.name.toLowerCase().includes(query) || 
-      c.contact_person?.toLowerCase().includes(query) ||
-      c.cnpj?.includes(query)
-    );
-
-    return { projects: matchedProjects, companies: matchedCompanies, tasks: matchedTasks };
-  }, [searchQuery, data, companies]);
-
-  const myNotifications = useMemo(() => {
-    if (currentUser.id === 'guest') return [];
-    
-    const alerts: { type: 'late' | 'today' | 'recent', task: EnrichedTask, message: string }[] = [];
-    const now = new Date();
-    
-    // Ajustar fuso horário para bater com o formato YYYY-MM-DD local
-    const tzOffset = now.getTimezoneOffset() * 60000;
-    const localNow = new Date(now.getTime() - tzOffset);
-    const todayStr = localNow.toISOString().split('T')[0];
-    
-    const fortyEightHoursAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
-
-    data.forEach(ma => {
-      ma.projects.forEach(p => {
-        p.sprints.forEach(s => {
-          s.tasks.forEach(t => {
-            if (t.assignee_ids?.includes(currentUser.id)) {
-              if (t.status !== 'done') {
-                if (t.due_date) {
-                  if (t.due_date < todayStr) {
-                    alerts.push({ type: 'late', task: t as EnrichedTask, message: `Atrasada: ${t.title}` });
-                  } else if (t.due_date === todayStr) {
-                    alerts.push({ type: 'today', task: t as EnrichedTask, message: `Vence Hoje: ${t.title}` });
-                  }
-                }
-              }
-              if (t.created_at) {
-                const createdAt = new Date(t.created_at);
-                if (createdAt >= fortyEightHoursAgo) {
-                  alerts.push({ type: 'recent', task: t as EnrichedTask, message: `Nova Tarefa: ${t.title}` });
-                }
-              }
-            }
-          });
-        });
-      });
-    });
-    
-    return alerts.sort((a, b) => {
-      const dateA = a.task.created_at ? new Date(a.task.created_at).getTime() : 0;
-      const dateB = b.task.created_at ? new Date(b.task.created_at).getTime() : 0;
-      return dateB - dateA;
-    });
-  }, [data, currentUser.id, currentUser.full_name]);
+  const myNotifications = useMyNotifications(data, currentUser.id);
 
   const navigateToMyActivities = () => {
     setActiveMacroAreaId(null);
