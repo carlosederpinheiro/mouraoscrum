@@ -4,7 +4,7 @@ import { CalDav, CalDavError, type Resource } from './caldav.ts';
 import { applyDeleteOccurrence, applyUpdate, buildNewResource, parseResource, type RowForPush } from './ics.ts';
 
 /** Janela em que eventos repetidos são expandidos em ocorrências. */
-const PAST_DAYS = 60;
+const PAST_DAYS = 365;
 const FUTURE_DAYS = 400;
 /** Uma releitura completa por dia estende a janela dos eventos repetidos e corrige qualquer desvio. */
 const FULL_SYNC_EVERY_MS = 24 * 3600_000;

@@ -39,7 +39,7 @@ O iCloud **não avisa** mudanças (não há webhook), então a função pergunta
 1. `PROPFIND getctag` (poucos bytes). Se não mudou, termina.
 2. Se mudou, `sync-collection` com o sync-token traz só os arquivos alterados/apagados; `calendar-multiget`
    baixa os alterados.
-3. Eventos repetidos viram uma linha por ocorrência entre −60 e +400 dias (`id = <UID>_<AAAAMMDDTHHMMSS>`).
+3. Eventos repetidos viram uma linha por ocorrência entre −365 e +400 dias (`id = <UID>_<AAAAMMDDTHHMMSS>`).
 4. Uma vez por dia é feita uma releitura completa da janela (estende os repetidos e corrige desvios).
 5. Linhas com envio pendente na fila não são sobrescritas (a edição do sistema ainda vai subir).
 
