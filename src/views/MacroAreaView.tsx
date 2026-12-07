@@ -6,6 +6,7 @@ import { Modal } from '../components/shared/Modal';
 import { createProject, updateProject, deleteProject, setProjectMembers } from '../services/projects';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';
+import { deleteErrorMessage } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
@@ -94,7 +95,7 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
       onUpdateData(newData);
       toast.success('Projeto excluído com sucesso.');
     } catch (err: any) {
-      toast.error('Erro ao excluir projeto: ' + (err.message || 'Tente novamente.'));
+      toast.error(deleteErrorMessage(err, 'este projeto', area, staff));
     }
   };
 

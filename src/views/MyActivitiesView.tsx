@@ -10,6 +10,7 @@ import { TaskColumn } from '../components/kanban/TaskColumn';
 import { DroppableColumn } from '../components/kanban/DroppableColumn';
 import { TaskCard } from '../components/kanban/TaskCard';
 import { toast } from 'sonner';
+import { deleteErrorMessage, findMacroAreaOfTask } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
 import { supabase } from '../lib/supabase';
 import { updateTaskStatus, deleteTask, updateTask, replaceTaskChecklists } from '../services/tasks';
@@ -302,7 +303,7 @@ export function MyActivitiesView({
         toast.success('Atividade excluída com sucesso.');
       }
     } catch (err: any) {
-      toast.error('Erro ao excluir atividade: ' + (err.message || 'Tente novamente.'));
+      toast.error(deleteErrorMessage(err, 'esta tarefa', findMacroAreaOfTask(data, taskId), staff));
     }
   };
 
