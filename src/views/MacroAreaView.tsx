@@ -4,6 +4,7 @@ import { Plus, Edit, Trash, ChevronRight, Briefcase, Users, LayoutDashboard, Cal
 import { MacroAreaWithProjects, Staff, Company, Project, ProjectWithSprints } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { supabase } from '../lib/supabase';
+import { createProject, updateProject, deleteProject, setProjectMembers } from '../services/projects';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
@@ -28,34 +29,13 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
       let projectId = editingProject?.id;
 
       if (editingProject) {
-        const { error } = await supabase.from('projects').update({
-          name: newProjectTitle,
-          company_id: selectedCompanyId || null
-        }).eq('id', editingProject.id);
-
-        if (error) throw error;
-        
-        // Delete existing members
-        await supabase.from('project_members').delete().eq('project_id', editingProject.id);
+        await updateProject(editingProject.id, { name: newProjectTitle, company_id: selectedCompanyId || null });
       } else {
-        const { data: inserted, error } = await supabase.from('projects').insert({
-          macro_area_id: area.id,
-          name: newProjectTitle,
-          company_id: selectedCompanyId || null
-        }).select().single();
-        
-        if (error) throw error;
-        projectId = inserted.id;
+        projectId = await createProject(area.id, { name: newProjectTitle, company_id: selectedCompanyId || null });
       }
 
-      // Insert new members
-      if (selectedStaffIds.length > 0 && projectId) {
-        const membersToInsert = selectedStaffIds.map(profileId => ({
-          project_id: projectId,
-          profile_id: profileId
-        }));
-        const { error: membersError } = await supabase.from('project_members').insert(membersToInsert);
-        if (membersError) throw membersError;
+      if (projectId) {
+        await setProjectMembers(projectId, selectedStaffIds);
       }
 
       // Update local state
@@ -109,8 +89,7 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase.from('projects').delete().eq('id', id);
-      if (error) throw error;
+      await deleteProject(id);
       
       const newData = allData.map(a => a.id === area.id ? { ...a, projects: a.projects.filter(p => p.id !== id) } : a);
       onUpdateData(newData);

@@ -70,6 +70,7 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { motion, AnimatePresence } from 'motion/react';
 import { supabase } from './lib/supabase';
+import { createMacroArea, updateMacroArea, deleteMacroArea } from './services/macroAreas';
 import { mockData as initialMockData, mockCompanies as initialCompanies, mockStaff as initialStaff } from './data';
 import { MacroArea, MacroAreaWithProjects, Project, ProjectWithSprints, Sprint, SprintWithTasks, TaskStatus, Task, TaskPriority, Company, Staff, EnrichedTask } from './types';
 import { useAuth } from './hooks/useAuth';
@@ -336,25 +337,13 @@ export default function App() {
 
     try {
       if (editingMacroArea) {
-        const { data: updated, error } = await supabase.from('macro_areas').update({ 
-          name: newMacroTitle.trim(), 
-          po_id: newMacroPO || null 
-        }).eq('id', editingMacroArea.id).select();
-        
-        if (error) throw error;
-        // Com RLS, uma edição sem permissão não gera erro: apenas não altera nenhuma linha.
-        if (!updated || updated.length === 0) throw { code: '42501' };
+        await updateMacroArea(editingMacroArea.id, { name: newMacroTitle, po_id: newMacroPO });
         
         const newData = data.map(a => a.id === editingMacroArea.id ? { ...a, name: newMacroTitle, po_id: newMacroPO } : a);
         setData(newData);
         toast.success('Macroárea atualizada com sucesso.');
       } else {
-        const { data: inserted, error } = await supabase.from('macro_areas').insert({
-          name: newMacroTitle.trim(),
-          po_id: newMacroPO || null
-        }).select().single();
-        
-        if (error) throw error;
+        const inserted = await createMacroArea({ name: newMacroTitle, po_id: newMacroPO });
         
         const newArea: MacroAreaWithProjects = {
           id: inserted.id,
@@ -391,10 +380,7 @@ export default function App() {
     if (!confirmed) return;
     
     try {
-      const { data: deleted, error } = await supabase.from('macro_areas').delete().eq('id', id).select();
-      if (error) throw error;
-      // Com RLS, uma exclusão sem permissão não gera erro: apenas não remove nenhuma linha.
-      if (!deleted || deleted.length === 0) throw { code: '42501' };
+      await deleteMacroArea(id);
       
       const newData = data.filter(a => a.id !== id);
       setData(newData);

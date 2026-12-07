@@ -6,6 +6,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { supabase } from '../lib/supabase';
+import { createSprint, updateSprint, deleteSprint } from '../services/sprints';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { TaskColumn } from '../components/kanban/TaskColumn';
 import { TaskCard } from '../components/kanban/TaskCard';
@@ -56,28 +57,22 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
       let sprintId = editingSprint?.id;
 
       if (editingSprint) {
-        const { error } = await supabase.from('sprints').update({
+        await updateSprint(editingSprint.id, {
           title: newSprintTitle,
           start_date: newSprintStartDate || new Date().toISOString().split('T')[0],
           end_date: newSprintEndDate || new Date().toISOString().split('T')[0],
           status: newSprintStatus
-        }).eq('id', editingSprint.id);
-
-        if (error) throw error;
+        });
       } else {
         const startDate = newSprintStartDate || new Date().toISOString().split('T')[0];
         const endDate = newSprintEndDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         
-        const { data: inserted, error } = await supabase.from('sprints').insert({
-          project_id: project.id,
+        sprintId = await createSprint(project.id, {
           title: newSprintTitle,
           start_date: startDate,
           end_date: endDate,
           status: newSprintStatus
-        }).select().single();
-
-        if (error) throw error;
-        sprintId = inserted.id;
+        });
       }
 
       let newData;
@@ -153,8 +148,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
     if (!confirmed) return;
     
     try {
-      const { error } = await supabase.from('sprints').delete().eq('id', sprintId);
-      if (error) throw error;
+      await deleteSprint(sprintId);
       
       const newSprints = project.sprints.filter(s => s.id !== sprintId);
       const newData = allData.map(area => ({
