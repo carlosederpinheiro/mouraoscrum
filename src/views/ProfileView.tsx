@@ -5,6 +5,7 @@ import { Staff } from '../types';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { cn } from '../lib/utils';
+import { Button } from '../components/ui/Button';
 
 export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser: (user: Staff) => void }) {
   const [name, setName] = useState(user.full_name);
@@ -118,12 +119,11 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
             </div>
 
             {!isEditing && (
-              <button 
+              <Button
                 onClick={() => setIsEditing(true)}
-                className="px-6 py-2.5 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-elegant hover:scale-105 transition-all uppercase tracking-wider cursor-pointer"
               >
                 Editar Perfil
-              </button>
+              </Button>
             )}
           </div>
 
@@ -189,7 +189,7 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
 
               {isEditing && (
                 <div className="pt-6 flex justify-end gap-3">
-                  <button 
+                  <Button variant="outline" size="lg"
                     type="button"
                     disabled={isLoading}
                     onClick={() => {
@@ -199,17 +199,15 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
                       setAvatar(user.avatar_url || '');
                       setPassword('');
                     }}
-                    className="px-6 py-3 border border-slate-200 text-slate-500 text-xs font-bold rounded-xl hover:bg-slate-50 transition-all uppercase tracking-wider cursor-pointer disabled:opacity-50"
                   >
                     Cancelar
-                  </button>
-                  <button 
+                  </Button>
+                  <Button size="lg"
                     type="submit"
                     disabled={isLoading}
-                    className="px-8 py-3 bg-brand-primary text-white text-xs font-bold rounded-xl shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all uppercase tracking-wider cursor-pointer flex items-center justify-center gap-2"
                   >
                     {isLoading ? <Loader2 size={16} className="animate-spin" /> : "Salvar Alterações"}
-                  </button>
+                  </Button>
                 </div>
               )}
             </form>

@@ -7,6 +7,7 @@ import { useConfirm } from '../hooks/useConfirm';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
+import { Button } from '../components/ui/Button';
 
 export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: { 
   staff: Staff[], 
@@ -157,7 +158,7 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
            <h2 className="text-4xl font-black text-slate-800 tracking-tight">Time & Staff</h2>
            <p className="text-slate-400 text-sm font-medium mt-1">Gerencie a equipe e alocações estratégicas</p>
         </div>
-        <button 
+        <Button size="lg"
           onClick={() => {
             setEditingMember(null);
             setName('');
@@ -166,10 +167,9 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
             setAvatar('');
             setIsModalOpen(true);
           }}
-          className="bg-brand-primary text-white px-6 py-3 rounded-2xl font-bold text-xs shadow-elegant flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all uppercase tracking-wider"
         >
           <Plus size={18} /> Adicionar Membro
-        </button>
+        </Button>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -298,9 +298,9 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
               </button>
             </div>
           </div>
-          <button type="submit" className="w-full py-4 bg-brand-primary text-white text-xs font-bold rounded-xl uppercase tracking-wider shadow-elegant hover:scale-[1.02] active:scale-[0.98] transition-all mt-4">
+          <Button size="lg" fullWidth className="mt-4" type="submit">
             {editingMember ? "SALVAR ALTERAÇÕES" : "ADICIONAR AO TIME"}
-          </button>
+          </Button>
         </form>
       </Modal>
     </div>

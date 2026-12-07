@@ -8,6 +8,7 @@ import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateSt
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
+import { Button } from '../components/ui/Button';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
@@ -353,15 +354,14 @@ export function DashboardView({
             </div>
 
             {onNavigateToCalendar && (
-              <button
+              <Button variant="outline" size="sm" className="self-start sm:self-auto"
                 onClick={onNavigateToCalendar}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 transition-all shadow-2xs hover:border-slate-300 cursor-pointer self-start sm:self-auto"
                 title="Abrir calendário completo"
               >
                 <CalendarDays size={14} className="text-brand-primary" />
                 <span>Ver agenda completa</span>
                 <ChevronRight size={14} className="text-slate-400" />
-              </button>
+              </Button>
             )}
           </div>
 

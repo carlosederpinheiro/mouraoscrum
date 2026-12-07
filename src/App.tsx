@@ -76,6 +76,7 @@ import { useAuth } from './hooks/useAuth';
 import { useScrumData } from './hooks/useScrumData';
 import { Logo } from './components/shared/Logo';
 import { Modal } from './components/shared/Modal';
+import { Button } from './components/ui/Button';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus } from './lib/utils';
 import { TaskCard } from './components/kanban/TaskCard';
 import { TaskColumn } from './components/kanban/TaskColumn';
@@ -1031,9 +1032,9 @@ export default function App() {
               {staff.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}
             </select>
           </div>
-          <button type="submit" className="w-full py-3 bg-brand-primary text-white font-bold text-sm rounded-lg hover:bg-brand-secondary transition-colors mt-2">
+          <Button size="lg" fullWidth type="submit">
             {editingMacroArea ? "SALVAR ALTERAÇÕES" : "CRIAR MACROÁREA"}
-          </button>
+          </Button>
         </form>
       </Modal>
         </div>

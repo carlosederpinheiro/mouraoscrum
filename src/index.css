@@ -9,6 +9,16 @@
   --color-brand-primary: #0D9488;
   --color-brand-accent: #14B8A6;
   --color-brand-surface: #022C2C;
+  /* Usado no hover de botões antigos; mantém compatibilidade */
+  --color-brand-secondary: #0F766E;
+
+  /* Cores semânticas (status, prioridade, prazos) */
+  --color-success: #10B981;
+  --color-success-soft: #D1FAE5;
+  --color-warning: #F59E0B;
+  --color-warning-soft: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-soft: #FEE2E2;
 
   /* Figma compatibility */
   --color-background: #ffffff;

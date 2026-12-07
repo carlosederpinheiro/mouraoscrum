@@ -24,6 +24,7 @@ import { Modal } from '../components/shared/Modal';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { cn } from '../lib/utils';
+import { Button } from '../components/ui/Button';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
@@ -536,13 +537,12 @@ export function CalendarView() {
             <RefreshCw size={15} className={isRefreshing ? "animate-spin text-brand-primary" : ""} />
           </button>
 
-          <button
+          <Button size="sm"
             onClick={() => openCreateModal()}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer"
           >
             <Plus size={15} />
             <span>Novo Compromisso</span>
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -1040,20 +1040,18 @@ export function CalendarView() {
           </div>
 
           <div className="pt-2 flex items-center justify-end gap-2">
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setIsEventModalOpen(false)}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button 
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-brand-primary hover:bg-brand-primary/90 text-white transition-all shadow-xs disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? 'Salvando...' : editingEventId ? 'Salvar Alterações' : 'Criar Compromisso'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>
@@ -1115,22 +1113,20 @@ export function CalendarView() {
             )}
 
             <div className="pt-2 flex items-center justify-between border-t border-slate-100">
-              <button
+              <Button variant="danger-soft" size="sm"
                 onClick={() => handleDeleteEvent(selectedEvent.id)}
-                className="px-3 py-2 rounded-xl text-xs font-bold text-red-600 hover:bg-red-50 transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 size={14} />
                 <span>Excluir</span>
-              </button>
+              </Button>
 
               <div className="flex items-center gap-2">
-                <button
+                <Button variant="secondary"
                   onClick={() => openEditModal(selectedEvent)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Edit3 size={14} />
                   <span>Editar</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>

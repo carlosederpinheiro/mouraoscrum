@@ -6,6 +6,7 @@ import { Modal } from '../shared/Modal';
 import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
 import { mapStatusToDB } from '../../lib/utils';
 import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { Button } from '../ui/Button';
 
 interface TaskEditModalProps {
   isOpen: boolean;
@@ -239,9 +240,9 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
                 </label>
                 <div className="flex gap-2 mb-4">
                   <input type="text" value={newChecklistTitle} onChange={(e) => setNewChecklistTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addChecklist())} placeholder="Adicionar novo item ao checklist..." className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-accent focus:outline-none font-medium" />
-                  <button type="button" onClick={addChecklist} className="px-4 py-2 bg-brand-primary text-white rounded-lg hover:bg-brand-primary/90 transition-colors cursor-pointer shadow-sm">
+                  <Button variant="primary" type="button" onClick={addChecklist}>
                     <Plus size={20} />
-                  </button>
+                  </Button>
                 </div>
                 <div className="space-y-2.5">
                   {newTaskChecklists.map((checklist, index) => (
@@ -338,9 +339,9 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
           </div>
 
           <div className="pt-6 mt-8 border-t border-slate-100">
-            <button type="submit" className="w-full py-4 bg-brand-primary text-white text-sm font-black rounded-xl uppercase tracking-widest shadow-elegant hover:scale-[1.02] hover:bg-brand-secondary active:scale-[0.98] transition-all cursor-pointer">
+            <Button size="lg" fullWidth type="submit">
               {task ? "SALVAR ALTERAÇÕES DA TAREFA" : "CRIAR NOVA TAREFA"}
-            </button>
+            </Button>
           </div>
         </form>
     </Modal>

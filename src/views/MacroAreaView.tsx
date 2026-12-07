@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
+import { Button } from '../components/ui/Button';
 
 export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, companies = [], staff = [] }: { area: MacroAreaWithProjects, onSelectProject: (id: string) => void, onUpdateData: (data: MacroAreaWithProjects[]) => void, allData: MacroAreaWithProjects[], companies?: Company[], staff?: Staff[] }) {
   const { confirm } = useConfirm();
@@ -143,12 +144,11 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
           </nav>
           <h3 className="text-2xl font-bold text-slate-800">Projetos Ativos</h3>
         </div>
-        <button 
+        <Button
           onClick={openCreateModal}
-          className="px-4 py-2 bg-brand-primary text-white text-xs font-bold rounded shadow-lg flex items-center justify-center gap-2 hover:bg-brand-secondary transition-colors w-full sm:w-auto cursor-pointer"
         >
           <Plus size={14} /> NOVO PROJETO
-        </button>
+        </Button>
       </div>
 
       <div className="p-6 overflow-y-auto">
@@ -310,9 +310,9 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
               ))}
             </div>
           </div>
-          <button type="submit" className="w-full py-3 bg-brand-primary text-white font-bold text-sm rounded-lg hover:bg-brand-secondary transition-colors mt-2">
+          <Button size="lg" fullWidth className="mt-2" type="submit">
             {editingProject ? "SALVAR ALTERAÇÕES" : "CRIAR PROJETO"}
-          </button>
+          </Button>
         </form>
       </Modal>
     </div>
