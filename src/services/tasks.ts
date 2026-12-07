@@ -49,8 +49,10 @@ export async function updateTaskStatus(taskId: string, status: TaskStatus): Prom
 }
 
 export async function deleteTask(taskId: string): Promise<void> {
-  const { error } = await supabase.from('tasks').delete().eq('id', taskId);
+  const { data, error } = await supabase.from('tasks').delete().eq('id', taskId).select('id');
   if (error) throw error;
+  // Com RLS, quem não tem permissão não recebe erro: a linha só não é apagada.
+  if (!data || data.length === 0) throw Object.assign(new Error('Só o PO da macroárea ou um administrador pode excluir.'), { code: '42501' });
 }
 
 /** Substitui todos os responsáveis da tarefa pelos IDs informados. */
