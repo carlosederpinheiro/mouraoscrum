@@ -346,15 +346,6 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
                   <span className="text-[9px] font-bold text-slate-400 font-bold uppercase tracking-wider hidden sm:inline">{(project as any).staff_ids.length} MEMBROS</span>
                 </div>
               )}
-             {selectedSprintId !== 'all' && (
-               <button 
-                 onClick={() => openSprintModal(project.sprints.find(s => s.id === selectedSprintId))}
-                 className="p-1.5 hover:bg-slate-100 rounded text-slate-400 hover:text-brand-accent transition-colors"
-                 title="Editar Sprint"
-               >
-                 <Edit size={16} />
-               </button>
-             )}
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-3 items-center">
@@ -379,6 +370,13 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
           </div>
 
           <div className="flex gap-2 w-full sm:w-auto">
+            <Button variant="outline" className="flex-1"
+              disabled={selectedSprintId === 'all'}
+              title={selectedSprintId === 'all' ? 'Selecione uma sprint ao lado para editar' : 'Editar a sprint selecionada'}
+              onClick={() => openSprintModal(project.sprints.find(s => s.id === selectedSprintId))}
+            >
+              <Edit size={14} /> EDITAR SPRINT
+            </Button>
             <Button className="flex-1"
               onClick={() => openSprintModal()}
             >
