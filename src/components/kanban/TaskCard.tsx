@@ -116,6 +116,11 @@ export function TaskCard({
       <div className="relative z-10 flex items-center justify-between mt-1 pt-2 border-t border-slate-100">
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 flex-wrap">
+            {!task.companyName && !(task as any).isPersonal && (
+              <span className="text-[9px] font-bold text-red-700 uppercase tracking-tight bg-red-50 border border-red-200 px-1.5 py-0.5 rounded" title="Toda tarefa precisa de uma empresa cliente. Edite a tarefa e escolha a empresa.">
+                ⚠ SEM EMPRESA
+              </span>
+            )}
             {task.companyName && (
               <span className="text-[9px] font-bold text-indigo-700 uppercase tracking-tight bg-indigo-100 border border-indigo-200 px-1.5 py-0.5 rounded truncate max-w-[150px]" title={`Empresa: ${task.companyName}`}>
                 🏢 {task.companyName}
