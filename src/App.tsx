@@ -111,7 +111,7 @@ export default function App() {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   const { data, setData, companies, setCompanies, staff, setStaff, personalTasks, setPersonalTasks, fetchData, handleDeleteStaff, handleUpdateStaff } = useScrumData();
-  const { currentUser, setCurrentUser, isLoadingAuth, handleLogout } = useAuth();
+  const { currentUser, setCurrentUser, isAuthenticated, isLoadingAuth, handleLogout } = useAuth();
   const [activeMacroAreaId, setActiveMacroAreaId] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [isMyActivitiesView, setIsMyActivitiesView] = useState(false);
@@ -332,7 +332,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Portal />} />
-      <Route path="/dashboard" element={
+      <Route path="/dashboard" element={!isAuthenticated ? <Navigate to="/" replace /> : (
         <div className="flex flex-col h-screen bg-slate-50 text-slate-800 font-sans overflow-hidden">
           <div className="flex flex-1 overflow-hidden relative">
             {/* Mobile Sidebar Overlay */}
@@ -947,7 +947,7 @@ export default function App() {
         </form>
       </Modal>
         </div>
-      } />
+      )} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
