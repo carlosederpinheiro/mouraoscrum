@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'motion/react';
-import { Clock, Edit, Trash, GripHorizontal, MoreHorizontal, CheckSquare } from 'lucide-react';
+import { Clock, Edit, Trash, Archive, GripHorizontal, MoreHorizontal, CheckSquare } from 'lucide-react';
 import { EnrichedTask } from '../../types';
 import { cn, getPriorityColor, getPriorityLabel, calculateDueDateStatus, findStaffByName, formatDate } from '../../lib/utils';
 import { Avatar } from '../ui/Avatar';
@@ -84,9 +84,9 @@ export function TaskCard({
                <button 
                  onClick={(e) => { e.stopPropagation(); onDelete?.(task.id); }} 
                  className="p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-500 rounded transition-colors"
-                 title="Excluir Tarefa"
+                 title={(task as any).isPersonal ? "Excluir Atividade" : "Arquivar Tarefa"}
                >
-                 <Trash size={14} />
+                 {(task as any).isPersonal ? <Trash size={14} /> : <Archive size={14} />}
                </button>
             </div>
           )}

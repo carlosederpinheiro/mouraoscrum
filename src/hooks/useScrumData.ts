@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
-import { deleteProfile } from '../services/profiles';
-import { MacroAreaWithProjects, Company, Staff, Task } from '../types';
+import { setProfileActive } from '../services/profiles';
+import { MacroAreaWithProjects, Company, Staff, Task, ArchivedItem } from '../types';
 import { toast } from 'sonner';
 import { useConfirm } from './useConfirm';
 import { mapStatusFromDB } from '../lib/utils';
@@ -11,6 +11,10 @@ export function useScrumData() {
   const [data, setData] = useState<MacroAreaWithProjects[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
+  /** Todos os colaboradores, inclusive desativados (para a tela Time / Staff). */
+  const [allStaff, setAllStaff] = useState<Staff[]>([]);
+  /** Itens arquivados (tela Arquivados). */
+  const [archivedItems, setArchivedItems] = useState<ArchivedItem[]>([]);
 
   const [personalTasks, setPersonalTasks] = useState<Task[]>([]);
 
@@ -43,20 +47,53 @@ export function useScrumData() {
       ]);
 
       if (macroAreas && projectsTable && sprintsTable && tasksTable) {
-        const enrichedData: MacroAreaWithProjects[] = macroAreas.map(ma => ({
+        // Itens arquivados saem das telas, mas continuam no banco (tela Arquivados).
+        const isArchived = (row: { archived_at?: string | null }) => !!row.archived_at;
+        const profileName = (id?: string | null) => (profilesTable || []).find(p => p.id === id)?.full_name;
+        const archived: ArchivedItem[] = [];
+        macroAreas.filter(isArchived).forEach(ma => archived.push({
+          kind: 'macro_area', id: ma.id, title: ma.name, context: 'Macroárea',
+          archived_at: ma.archived_at, archived_by_name: profileName(ma.archived_by), macroArea: ma,
+        }));
+        projectsTable.filter(isArchived).forEach(p => {
+          const ma = macroAreas.find(m => m.id === p.macro_area_id);
+          archived.push({ kind: 'project', id: p.id, title: p.name, context: ma?.name || '',
+            archived_at: p.archived_at, archived_by_name: profileName(p.archived_by), macroArea: ma });
+        });
+        sprintsTable.filter(isArchived).forEach(sp => {
+          const p = projectsTable.find(x => x.id === sp.project_id);
+          const ma = macroAreas.find(m => m.id === p?.macro_area_id);
+          archived.push({ kind: 'sprint', id: sp.id, title: sp.title, context: [ma?.name, p?.name].filter(Boolean).join(' › '),
+            archived_at: sp.archived_at, archived_by_name: profileName(sp.archived_by), macroArea: ma });
+        });
+        tasksTable.filter(isArchived).forEach(t => {
+          const sp = sprintsTable.find(x => x.id === t.sprint_id);
+          const p = projectsTable.find(x => x.id === sp?.project_id);
+          const ma = macroAreas.find(m => m.id === p?.macro_area_id);
+          archived.push({ kind: 'task', id: t.id, title: t.title, context: [ma?.name, p?.name, sp?.title].filter(Boolean).join(' › '),
+            archived_at: t.archived_at, archived_by_name: profileName(t.archived_by), macroArea: ma });
+        });
+        (companiesTable || []).filter(isArchived).forEach(c => archived.push({
+          kind: 'company', id: c.id, title: c.name, context: 'Empresa / Cliente',
+          archived_at: c.archived_at, archived_by_name: profileName(c.archived_by),
+        }));
+        archived.sort((a, b) => b.archived_at.localeCompare(a.archived_at));
+        setArchivedItems(archived);
+
+        const enrichedData: MacroAreaWithProjects[] = macroAreas.filter(ma => !isArchived(ma)).map(ma => ({
           ...ma,
           projects: (projectsTable || [])
-            .filter(p => p.macro_area_id === ma.id)
+            .filter(p => p.macro_area_id === ma.id && !p.archived_at)
             .map(p => ({
               ...p,
               staff_ids: (projectMembersTable || [])
                 .filter(pm => pm.project_id === p.id)
                 .map(pm => pm.profile_id),
               sprints: (sprintsTable || [])
-                .filter(s => s.project_id === p.id)
+                .filter(s => s.project_id === p.id && !s.archived_at)
                 .map(s => ({
                   ...s,
-                  tasks: (tasksTable || []).filter(t => t.sprint_id === s.id).map(t => {
+                  tasks: (tasksTable || []).filter(t => t.sprint_id === s.id && !t.archived_at).map(t => {
                     const taskAssigneeRows = (taskAssigneesTable || []).filter(ta => ta.task_id === t.id);
                     const assignee_ids = taskAssigneeRows.map(ta => ta.profile_id);
                     const assignees = taskAssigneeRows
@@ -85,7 +122,7 @@ export function useScrumData() {
       }
 
       if (companiesTable) {
-        const sortedCompanies = [...companiesTable].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+        const sortedCompanies = companiesTable.filter(c => !c.archived_at).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
         setCompanies(sortedCompanies);
       }
       if (profilesTable) {
@@ -93,7 +130,8 @@ export function useScrumData() {
           ...p,
           avatar_url: p.avatar_url?.replace('http://', 'https://')
         }));
-        setStaff(secureProfiles);
+        setAllStaff(secureProfiles);
+        setStaff(secureProfiles.filter(p => p.active !== false));
       }
       
       if (personalTasksTable) {
@@ -114,19 +152,30 @@ export function useScrumData() {
     }
   }, []);
 
+  /** Desativa o colaborador: some das listas de escolha, mas tarefas e histórico continuam. */
   const handleDeleteStaff = async (id: string) => {
     const confirmed = await confirm({
-      title: 'Remover Colaborador',
-      message: 'Deseja realmente remover este membro do staff?'
+      title: 'Desativar Colaborador',
+      message: 'O colaborador deixa de aparecer nas listas de escolha. As tarefas e o histórico dele continuam. Dá para reativar depois.'
     });
     if (confirmed) {
       try {
-        await deleteProfile(id);
-        setStaff(prevStaff => prevStaff.filter(s => s.id !== id));
-        toast.success('Colaborador removido com sucesso.');
+        await setProfileActive(id, false);
+        await fetchData();
+        toast.success('Colaborador desativado.');
       } catch (err: any) {
-        toast.error('Erro ao excluir membro: ' + (err.message || 'Tente novamente.'));
+        toast.error(err?.code === '42501' ? 'Só um administrador pode desativar colaboradores.' : 'Erro ao desativar: ' + (err.message || 'Tente novamente.'));
       }
+    }
+  };
+
+  const handleReactivateStaff = async (id: string) => {
+    try {
+      await setProfileActive(id, true);
+      await fetchData();
+      toast.success('Colaborador reativado.');
+    } catch (err: any) {
+      toast.error(err?.code === '42501' ? 'Só um administrador pode reativar colaboradores.' : 'Erro ao reativar: ' + (err.message || 'Tente novamente.'));
     }
   };
 
@@ -145,6 +194,9 @@ export function useScrumData() {
     setPersonalTasks,
     fetchData,
     handleDeleteStaff,
+    handleReactivateStaff,
+    allStaff,
+    archivedItems,
     handleUpdateStaff
   };
 }

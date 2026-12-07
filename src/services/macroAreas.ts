@@ -27,9 +27,3 @@ export async function updateMacroArea(id: string, fields: MacroAreaFields): Prom
   if (error) throw error;
   if (!data || data.length === 0) throw { code: '42501' };
 }
-
-export async function deleteMacroArea(id: string): Promise<void> {
-  const { data, error } = await supabase.from('macro_areas').delete().eq('id', id).select();
-  if (error) throw error;
-  if (!data || data.length === 0) throw { code: '42501' };
-}

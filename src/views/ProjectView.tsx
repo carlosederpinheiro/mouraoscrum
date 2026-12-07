@@ -1,12 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowLeft, Plus, Edit, Trash, Calendar, Users, ListTodo, TrendingUp, CheckCircle2, Clock, MessageSquare, AlertCircle, Search, Filter, X, Briefcase, ChevronDown, CheckSquare } from 'lucide-react';
+import { ArrowLeft, Plus, Edit, Archive, Calendar, Users, ListTodo, TrendingUp, CheckCircle2, Clock, MessageSquare, AlertCircle, Search, Filter, X, Briefcase, ChevronDown, CheckSquare } from 'lucide-react';
 import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragStartEvent, DragOverlay, defaultDropAnimationSideEffects } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { SprintStatus, MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { createSprint, updateSprint, deleteSprint } from '../services/sprints';
-import { updateTaskStatus, deleteTask } from '../services/tasks';
+import { createSprint, updateSprint } from '../services/sprints';
+import { archiveItem } from '../services/archive';
+import { updateTaskStatus } from '../services/tasks';
 import { TaskColumn } from '../components/kanban/TaskColumn';
 import { TaskCard } from '../components/kanban/TaskCard';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
@@ -142,13 +143,13 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
 
   const handleDeleteSprint = async (sprintId: string) => {
     const confirmed = await confirm({
-      title: 'Excluir Sprint',
-      message: 'Deseja realmente excluir esta sprint e todas as suas tarefas?'
+      title: 'Arquivar Sprint',
+      message: 'Arquivar esta sprint, com as tarefas dela? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
     });
     if (!confirmed) return;
     
     try {
-      await deleteSprint(sprintId);
+      await archiveItem('sprint', sprintId);
       
       const newSprints = project.sprints.filter(s => s.id !== sprintId);
       const newData = allData.map(area => ({
@@ -157,7 +158,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
       }));
       onUpdateData(newData);
       if (selectedSprintId === sprintId) setSelectedSprintId('all');
-      toast.success('Sprint excluída com sucesso.');
+      toast.success('Sprint arquivada. Ela pode ser restaurada em Arquivados.');
     } catch (err: any) {
       toast.error(deleteErrorMessage(err, 'esta sprint', activeMacroArea, staff));
     }
@@ -166,13 +167,13 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
 
   const handleDeleteTask = async (taskId: string) => {
     const confirmed = await confirm({
-      title: 'Excluir Tarefa',
-      message: 'Deseja realmente excluir esta tarefa?'
+      title: 'Arquivar Tarefa',
+      message: 'Arquivar esta tarefa? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
     });
     if (!confirmed) return;
 
     try {
-      await deleteTask(taskId);
+      await archiveItem('task', taskId);
 
       const newData = allData.map(area => ({
         ...area,
@@ -185,7 +186,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
         }))
       }));
       onUpdateData(newData);
-      toast.success('Tarefa excluída com sucesso.');
+      toast.success('Tarefa arquivada. Ela pode ser restaurada em Arquivados.');
     } catch (err: any) {
       toast.error(deleteErrorMessage(err, 'esta tarefa', activeMacroArea, staff));
     }
@@ -455,9 +456,9 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
                     setIsSprintModalOpen(false);
                   }
                 }}
-                title="Excluir Sprint"
+                title="Arquivar Sprint"
               >
-                <Trash size={18} />
+                <Archive size={18} />
               </Button>
             )}
           </div>

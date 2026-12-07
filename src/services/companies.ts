@@ -15,8 +15,3 @@ export async function updateCompany(companyId: string, fields: CompanyFields): P
   const { error } = await supabase.from('companies').update(fields).eq('id', companyId);
   if (error) throw error;
 }
-
-export async function deleteCompany(companyId: string): Promise<void> {
-  const { error } = await supabase.from('companies').delete().eq('id', companyId);
-  if (error) throw error;
-}

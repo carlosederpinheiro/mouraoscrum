@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { Plus, Briefcase, Edit, Trash, FileText, Users, ChevronLeft, ListTodo, TrendingUp, CheckCircle2 } from 'lucide-react';
+import { Plus, Briefcase, Edit, Archive, FileText, Users, ChevronLeft, ListTodo, TrendingUp, CheckCircle2 } from 'lucide-react';
 import { Company, MacroAreaWithProjects, EnrichedTask, TaskStatus, Staff } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { createCompany, updateCompany, deleteCompany } from '../services/companies';
-import { updateTaskStatus, deleteTask } from '../services/tasks';
+import { createCompany, updateCompany } from '../services/companies';
+import { archiveItem } from '../services/archive';
+import { updateTaskStatus } from '../services/tasks';
 import { toast } from 'sonner';
 import { deleteErrorMessage, findMacroAreaOfTask } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
@@ -174,13 +175,13 @@ export function CompaniesView({
 
   const handleDeleteTask = async (taskId: string) => {
     const confirmed = await confirm({
-      title: 'Excluir Tarefa',
-      message: 'Deseja realmente excluir esta tarefa associada a esta empresa?'
+      title: 'Arquivar Tarefa',
+      message: 'Arquivar esta tarefa? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
     });
     if (!confirmed) return;
 
     try {
-      await deleteTask(taskId);
+      await archiveItem('task', taskId);
 
       if (data && onUpdateGlobalData) {
         const newData = data.map(area => ({
@@ -195,7 +196,7 @@ export function CompaniesView({
         }));
         onUpdateGlobalData(newData);
       }
-      toast.success('Tarefa excluída com sucesso.');
+      toast.success('Tarefa arquivada. Ela pode ser restaurada em Arquivados.');
     } catch (err: any) {
       toast.error(deleteErrorMessage(err, 'esta tarefa', findMacroAreaOfTask(data, taskId), staff));
     }
@@ -225,17 +226,17 @@ export function CompaniesView({
 
   const handleDelete = async (id: string) => {
     const confirmed = await confirm({
-      title: 'Excluir Empresa',
-      message: 'Deseja realmente excluir esta empresa?'
+      title: 'Arquivar Empresa',
+      message: 'Arquivar esta empresa? Ela some das telas, mas fica guardada em Arquivados e pode ser restaurada.'
     });
     if (confirmed) {
       try {
-        await deleteCompany(id);
+        await archiveItem('company', id);
         onUpdateCompanies(companies.filter(c => c.id !== id));
         if (selectedCompanyId === id) setSelectedCompanyId(null);
-        toast.success('Empresa excluída com sucesso.');
+        toast.success('Empresa arquivada. Ela pode ser restaurada em Arquivados.');
       } catch (err: any) {
-        toast.error('Erro ao excluir empresa: ' + (err.message || 'Tente novamente.'));
+        toast.error('Erro ao arquivar empresa: ' + (err.message || 'Tente novamente.'));
       }
     }
   };
@@ -362,7 +363,7 @@ export function CompaniesView({
                   <Edit size={16} />
                 </button>
                 <button onClick={(e) => { e.stopPropagation(); handleDelete(company.id); }} className="p-2 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-red-500 transition-colors cursor-pointer">
-                  <Trash size={16} />
+                  <Archive size={16} />
                 </button>
               </div>
             </div>

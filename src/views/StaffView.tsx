@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Users, Plus, CheckCircle2, Briefcase, Edit, Trash } from 'lucide-react';
+import { Users, Plus, CheckCircle2, Briefcase, Edit, UserX, UserCheck } from 'lucide-react';
 import { Staff, MacroAreaWithProjects } from '../types';
+import { cn } from '../lib/utils';
 import { Modal } from '../components/shared/Modal';
 import { useConfirm } from '../hooks/useConfirm';
 import { createClient } from '@supabase/supabase-js';
@@ -13,10 +14,13 @@ import { Input, Select, Label } from '../components/ui/Field';
 import { Avatar } from '../components/ui/Avatar';
 import { AvatarUpload } from '../components/ui/AvatarUpload';
 
-export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: { 
+export function StaffView({ staff, onUpdateStaff, onDeleteStaff, onReactivateStaff, data }: { 
+  /** Todos os colaboradores, inclusive desativados. */
   staff: Staff[], 
   onUpdateStaff: (staff: Staff[]) => void,
+  /** Desativa o colaborador (não apaga nada). */
   onDeleteStaff: (id: string) => void,
+  onReactivateStaff: (id: string) => void,
   data: MacroAreaWithProjects[]
 }) {
   const { confirm } = useConfirm();
@@ -180,7 +184,7 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
           <motion.div 
             key={member.id}
             whileHover={{ y: -8, transition: { duration: 0.3 } }}
-            className="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-elegant transition-all overflow-hidden group flex flex-col"
+            className={cn("bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-elegant transition-all overflow-hidden group flex flex-col", member.active === false && "opacity-60 grayscale")}
           >
             <div className="p-6 flex items-start gap-5">
               <div className="relative shrink-0">
@@ -199,6 +203,9 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
                    <div className="px-2 py-1 bg-slate-100 rounded text-[9px] font-bold text-slate-500 font-mono">
                       {member.role === 'admin' ? "Acesso Total" : "Acesso Staff"}
                    </div>
+                   {member.active === false && (
+                     <div className="px-2 py-1 bg-red-50 rounded text-[9px] font-bold text-red-600 font-mono">DESATIVADO</div>
+                   )}
                    <button 
                      onClick={() => handleResetPassword(member.id)}
                      className="text-[10px] font-bold text-brand-primary uppercase hover:underline cursor-pointer"
@@ -222,12 +229,23 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
                   >
                     <Edit size={14} />
                   </button>
-                  <button 
-                    onClick={() => handleDelete(member.id)}
-                    className="p-2 bg-white rounded-xl shadow-subtle text-slate-400 hover:text-red-500 hover:scale-110 transition-all border border-slate-100 cursor-pointer"
-                  >
-                    <Trash size={14} />
-                  </button>
+                  {member.active === false ? (
+                    <button 
+                      onClick={() => onReactivateStaff(member.id)}
+                      className="p-2 bg-white rounded-xl shadow-subtle text-slate-400 hover:text-emerald-600 hover:scale-110 transition-all border border-slate-100 cursor-pointer"
+                      title="Reativar colaborador"
+                    >
+                      <UserCheck size={14} />
+                    </button>
+                  ) : (
+                    <button 
+                      onClick={() => handleDelete(member.id)}
+                      className="p-2 bg-white rounded-xl shadow-subtle text-slate-400 hover:text-red-500 hover:scale-110 transition-all border border-slate-100 cursor-pointer"
+                      title="Desativar colaborador (tarefas e histórico continuam)"
+                    >
+                      <UserX size={14} />
+                    </button>
+                  )}
                 </div>
             </div>
           </motion.div>
