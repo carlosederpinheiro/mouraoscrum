@@ -6,6 +6,15 @@ export const formatLocalDate = (d: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
+/**
+ * Lê uma data 'YYYY-MM-DD' (ou ISO) como meia-noite no fuso LOCAL.
+ * `new Date('2026-12-07')` seria meia-noite UTC, que em Manaus/Brasília vira o dia anterior.
+ */
+export const parseLocalDate = (dateStr: string): Date => {
+  const [y, m, d] = dateStr.split('T')[0].split('-').map(Number);
+  return new Date(y, m - 1, d);
+};
+
 /** Horário sugerido 1h após o início (HH:mm). */
 export const calculateOneHourLater = (timeStr: string): string => {
   if (!timeStr) return '';

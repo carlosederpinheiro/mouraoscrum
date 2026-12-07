@@ -9,7 +9,7 @@ import { MacroAreaWithProjects, Staff, Task, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../lib/utils';
 import { listEventsBetween, subscribeToEvents } from '../services/calendarEvents';
-import { formatLocalDate } from '../lib/dates';
+import { formatLocalDate, parseLocalDate } from '../lib/dates';
 import { getIconForMacroArea } from '../lib/macroAreaIcons';
 import { useDashboardStats } from './dashboard/useDashboardStats';
 import { UserDetailsModal } from './dashboard/UserDetailsModal';
@@ -239,10 +239,10 @@ export function DashboardView({
               ) : (
                 <div className="p-4 space-y-3">
                   {stats.criticalTasks.map((task, i) => {
-                    const due = new Date(task.due_date!);
+                    const due = parseLocalDate(task.due_date!);
                     const today = new Date();
-                    today.setHours(0,0,0,0); due.setHours(0,0,0,0);
-                    const diffDays = Math.max(1, Math.ceil((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24)));
+                    today.setHours(0,0,0,0);
+                    const diffDays = Math.max(1, Math.round((today.getTime() - due.getTime()) / (1000 * 60 * 60 * 24)));
                     
                     return (
                       <div key={i} className="group relative bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-red-200 transition-all overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
