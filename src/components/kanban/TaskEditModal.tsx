@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { toast } from 'sonner';
 import { Modal } from '../shared/Modal';
 import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
-import { mapStatusToDB } from '../../lib/utils';
+import { mapStatusToDB, findStaffByName } from '../../lib/utils';
 import { StaffPicker } from '../ui/StaffPicker';
 import { Button } from '../ui/Button';
 
@@ -43,11 +43,9 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
         setNewTaskSprintId(task.sprint_id || '');
         setNewTaskProjectId(task.projectId || initialProjectId || '');
         
-        // Match assignees com os ids reais da staff baseados nos nomes
-        const assigneeIds = task.assignees?.map(name => {
-          const person = staff.find(s => s.full_name === name);
-          return person ? person.id : null;
-        }).filter(Boolean) as string[] || [];
+        // Responsáveis vêm por ID; o fallback por nome cobre tarefas antigas em memória.
+        const assigneeIds = task.assignee_ids
+          ?? ((task.assignees || []).map(name => findStaffByName(staff, name)?.id).filter(Boolean) as string[]);
         setNewTaskAssigneeIds(assigneeIds);
         
         setNewTaskChecklists(task.checklists?.map(c => ({
@@ -171,6 +169,7 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
         sprint_id: newTaskSprintId,
         company_id: newTaskCompanyId || undefined,
         assignees: newTaskAssigneeIds.map(id => staff.find(s => s.id === id)?.full_name || id),
+        assignee_ids: newTaskAssigneeIds,
         checklists: newTaskChecklists.map((c, idx) => ({ id: c.id || `temp-${idx}`, task_id: taskId as string, title: c.title, is_completed: c.is_completed })),
         companyName: newTaskCompanyId ? companies.find(c => c.id === newTaskCompanyId)?.name : undefined,
         macroAreaTitle: activeMacroArea.name,

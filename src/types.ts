@@ -16,7 +16,10 @@ export interface Task {
   priority: TaskPriority;
   due_date?: string;
   sprint_id?: string;
+  /** Nomes dos responsáveis (apenas para exibição). */
   assignees?: string[];
+  /** IDs de perfil dos responsáveis. Use este campo para comparar e filtrar. */
+  assignee_ids?: string[];
   company_id?: string;
   checklists?: ChecklistItem[];
   created_at?: string;

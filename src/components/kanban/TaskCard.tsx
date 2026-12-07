@@ -143,7 +143,8 @@ export function TaskCard({
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter hidden sm:block">PO/Resp:</span>
             <div className="flex -space-x-1.5">
               {task.assignees.map((assignee, idx) => {
-                const staffMember = findStaffByName(staff, assignee);
+                const assigneeId = task.assignee_ids?.[idx];
+                const staffMember = (assigneeId && staff?.find(s => s.id === assigneeId)) || findStaffByName(staff, assignee);
                 return (
                   <Avatar
                     key={idx}
