@@ -1,3 +1,4 @@
+-- Aplicada em produção em 2026-12-07 (aprovada por Carlos).
 -- Upload de fotos de perfil no bucket "Staff" (pasta avatars/<id do perfil>/).
 -- Cada usuário logado envia/troca/apaga só a própria pasta; administradores, qualquer pasta.
 -- A leitura já é pública (bucket público). Não afeta outros buckets.
