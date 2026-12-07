@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { deleteProfile } from '../services/profiles';
 import { MacroAreaWithProjects, Company, Staff, Task } from '../types';
 import { toast } from 'sonner';
 import { useConfirm } from './useConfirm';
@@ -120,8 +121,7 @@ export function useScrumData() {
     });
     if (confirmed) {
       try {
-        const { error } = await supabase.from('profiles').delete().eq('id', id);
-        if (error) throw error;
+        await deleteProfile(id);
         setStaff(prevStaff => prevStaff.filter(s => s.id !== id));
         toast.success('Colaborador removido com sucesso.');
       } catch (err: any) {

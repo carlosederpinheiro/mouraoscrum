@@ -6,6 +6,7 @@ import { Modal } from '../components/shared/Modal';
 import { useConfirm } from '../hooks/useConfirm';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { updateProfile, upsertProfile } from '../services/profiles';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
@@ -37,15 +38,13 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
     try {
       if (editingMember) {
         if (!editingMember.id.startsWith('s_')) {
-          const { error } = await supabase.from('profiles').update({
+          await updateProfile(editingMember.id, {
             full_name: name,
             role,
             job_title: jobTitle,
             email,
             avatar_url: avatar
-          }).eq('id', editingMember.id);
-          
-          if (error) throw error;
+          });
         }
         
         onUpdateStaff(staff.map(s => s.id === editingMember.id ? { ...s, full_name: name, role, job_title: jobTitle, email, avatar_url: avatar } : s));
@@ -74,18 +73,17 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
         
         if (authData.user) {
           const profileAvatar = avatar || '';
-          const { error: profileError } = await supabase.from('profiles').upsert({
-            id: authData.user.id,
-            full_name: name,
-            role,
-            job_title: jobTitle,
-            email,
-            avatar_url: profileAvatar
-          });
-
-          if (profileError) {
-             console.error('Error upserting profile, might exist via trigger:', profileError);
-             // Ignore if it's already created by a trigger
+          try {
+            await upsertProfile(authData.user.id, {
+              full_name: name,
+              role,
+              job_title: jobTitle,
+              email,
+              avatar_url: profileAvatar
+            });
+          } catch (profileError) {
+            // O perfil pode já ter sido criado pelo trigger de cadastro.
+            console.error('Error upserting profile, might exist via trigger:', profileError);
           }
 
           const newMember: Staff = {

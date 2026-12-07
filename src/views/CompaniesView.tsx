@@ -4,6 +4,7 @@ import { Plus, Briefcase, Edit, Trash, FileText, Users, ChevronLeft, ListTodo, T
 import { Company, MacroAreaWithProjects, EnrichedTask, TaskStatus, Staff } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { supabase } from '../lib/supabase';
+import { createCompany, updateCompany, deleteCompany } from '../services/companies';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
@@ -147,22 +148,14 @@ export function CompaniesView({
 
     try {
       if (editingCompany) {
-        const { error } = await supabase.from('companies').update({
-          name, cnpj, industry, contact_person: contactPerson
-        }).eq('id', editingCompany.id);
-
-        if (error) throw error;
+        await updateCompany(editingCompany.id, { name, cnpj, industry, contact_person: contactPerson });
 
         onUpdateCompanies(companies.map(c => c.id === editingCompany.id ? { 
           ...c, name, cnpj, industry, contact_person: contactPerson 
         } : c));
         toast.success('Empresa atualizada com sucesso.');
       } else {
-        const { data: inserted, error } = await supabase.from('companies').insert({
-          name, cnpj, industry, contact_person: contactPerson
-        }).select().single();
-
-        if (error) throw error;
+        const inserted = await createCompany({ name, cnpj, industry, contact_person: contactPerson });
 
         onUpdateCompanies([...companies, inserted]);
         toast.success('Empresa cadastrada com sucesso.');
@@ -237,8 +230,7 @@ export function CompaniesView({
     });
     if (confirmed) {
       try {
-        const { error } = await supabase.from('companies').delete().eq('id', id);
-        if (error) throw error;
+        await deleteCompany(id);
         onUpdateCompanies(companies.filter(c => c.id !== id));
         if (selectedCompanyId === id) setSelectedCompanyId(null);
         toast.success('Empresa excluída com sucesso.');
