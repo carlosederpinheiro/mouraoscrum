@@ -12,6 +12,8 @@ import { TaskCard } from '../components/kanban/TaskCard';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { supabase } from '../lib/supabase';
+import { updateTaskStatus, deleteTask, updateTask, replaceTaskChecklists } from '../services/tasks';
+import { createPersonalTask, updatePersonalTask, updatePersonalTaskStatus, deletePersonalTask, replacePersonalTaskChecklists } from '../services/personalTasks';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
 
@@ -178,25 +180,13 @@ export function MyActivitiesView({
       if (editingTask) {
         if (editingTask.isPersonal) {
           // Update DB
-          const { error } = await supabase.from('personal_tasks').update({
+          await updatePersonalTask(editingTask.id, {
             title: newTaskTitle,
             due_date: newTaskDeadline || null,
             priority: newTaskPriority,
             company_id: newTaskCompanyId || null
-          }).eq('id', editingTask.id);
-
-          if (error) throw error;
-
-          await supabase.from('personal_task_checklists').delete().eq('personal_task_id', editingTask.id);
-          if (newTaskChecklists.length > 0) {
-            const checklistsToInsert = newTaskChecklists.map(c => ({
-              personal_task_id: editingTask.id,
-              title: c.title,
-              is_completed: c.is_completed
-            }));
-            const { error: checklistsError } = await supabase.from('personal_task_checklists').insert(checklistsToInsert);
-            if (checklistsError) throw checklistsError;
-          }
+          });
+          await replacePersonalTaskChecklists(editingTask.id, newTaskChecklists);
 
           onUpdatePersonalTasks(personalTasks.map(t => t.id === editingTask.id ? { 
             ...t, 
@@ -209,24 +199,12 @@ export function MyActivitiesView({
           toast.success('Atividade pessoal atualizada com sucesso.');
         } else {
           // Corporate Task Update
-          const { error } = await supabase.from('tasks').update({
+          await updateTask(editingTask.id, {
             title: newTaskTitle,
             due_date: newTaskDeadline || null,
             priority: newTaskPriority
-          }).eq('id', editingTask.id);
-
-          if (error) throw error;
-
-          await supabase.from('task_checklists').delete().eq('task_id', editingTask.id);
-          if (newTaskChecklists.length > 0) {
-            const checklistsToInsert = newTaskChecklists.map(c => ({
-              task_id: editingTask.id,
-              title: c.title,
-              is_completed: c.is_completed
-            }));
-            const { error: checklistsError } = await supabase.from('task_checklists').insert(checklistsToInsert);
-            if (checklistsError) throw checklistsError;
-          }
+          });
+          await replaceTaskChecklists(editingTask.id, newTaskChecklists);
 
           const newData = data.map(area => ({
             ...area,
@@ -251,26 +229,16 @@ export function MyActivitiesView({
         }
       } else {
         // Insert into DB
-        const { data: inserted, error } = await supabase.from('personal_tasks').insert({
-          profile_id: profileId,
+        const insertedId = await createPersonalTask(profileId, {
           title: newTaskTitle,
-          status: 'todo',
           priority: newTaskPriority,
           due_date: newTaskDeadline || null,
           company_id: newTaskCompanyId || null
-        }).select().single();
-
-        if (error) throw error;
-
+        });
         if (newTaskChecklists.length > 0) {
-          const checklistsToInsert = newTaskChecklists.map(c => ({
-            personal_task_id: inserted.id,
-            title: c.title,
-            is_completed: c.is_completed
-          }));
-          const { error: checklistsError } = await supabase.from('personal_task_checklists').insert(checklistsToInsert);
-          if (checklistsError) throw checklistsError;
+          await replacePersonalTaskChecklists(insertedId, newTaskChecklists);
         }
+        const inserted = { id: insertedId };
 
         const newTask: Task = {
           id: inserted.id,
@@ -313,14 +281,12 @@ export function MyActivitiesView({
     try {
       if (isPersonal) {
         if (!taskId.startsWith('pt_')) {
-          const { error } = await supabase.from('personal_tasks').delete().eq('id', taskId);
-          if (error) throw error;
+          await deletePersonalTask(taskId);
         }
         onUpdatePersonalTasks(personalTasks.filter(t => t.id !== taskId));
         toast.success('Atividade pessoal excluída com sucesso.');
       } else {
-        const { error } = await supabase.from('tasks').delete().eq('id', taskId);
-        if (error) throw error;
+        await deleteTask(taskId);
 
         const newData = data.map(area => ({
           ...area,
@@ -358,8 +324,7 @@ export function MyActivitiesView({
     if (isPersonal) {
       try {
         if (!taskId.startsWith('pt_')) {
-          const { error } = await supabase.from('personal_tasks').update({ status: newStatus }).eq('id', taskId);
-          if (error) throw error;
+          await updatePersonalTaskStatus(taskId, newStatus);
         }
         onUpdatePersonalTasks(personalTasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
       } catch (err) {
@@ -367,8 +332,7 @@ export function MyActivitiesView({
       }
     } else {
       try {
-        const { error } = await supabase.from('tasks').update({ status: mapStatusToDB(newStatus) }).eq('id', taskId);
-        if (error) throw error;
+        await updateTaskStatus(taskId, newStatus);
         
         // Corporate Task Update
         const newData = data.map(area => ({

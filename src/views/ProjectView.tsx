@@ -6,6 +6,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { supabase } from '../lib/supabase';
+import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { TaskColumn } from '../components/kanban/TaskColumn';
 import { TaskCard } from '../components/kanban/TaskCard';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
@@ -177,8 +178,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase.from('tasks').delete().eq('id', taskId);
-      if (error) throw error;
+      await deleteTask(taskId);
 
       const newData = allData.map(area => ({
         ...area,
@@ -281,8 +281,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
 
     if (newStatus) {
       try {
-        const { error } = await supabase.from('tasks').update({ status: mapStatusToDB(newStatus) }).eq('id', taskId);
-        if (error) throw error;
+        await updateTaskStatus(taskId, newStatus);
         
         setProjectTasks(prev => prev.map(task => 
           task.id === taskId ? { ...task, status: newStatus } : task
