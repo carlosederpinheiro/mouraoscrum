@@ -6,6 +6,7 @@ import { Modal } from '../components/shared/Modal';
 import { createCompany, updateCompany, deleteCompany } from '../services/companies';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { toast } from 'sonner';
+import { deleteErrorMessage, findMacroAreaOfTask } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
 import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragOverlay, defaultDropAnimationSideEffects } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
@@ -196,7 +197,7 @@ export function CompaniesView({
       }
       toast.success('Tarefa excluída com sucesso.');
     } catch (err: any) {
-      toast.error('Erro ao excluir tarefa: ' + (err.message || 'Tente novamente.'));
+      toast.error(deleteErrorMessage(err, 'esta tarefa', findMacroAreaOfTask(data, taskId), staff));
     }
   };
 

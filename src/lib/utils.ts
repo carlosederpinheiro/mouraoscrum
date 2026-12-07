@@ -1,4 +1,5 @@
 import { SprintStatus, TaskPriority, TaskStatus } from '../types';
+import { parseLocalDate } from './dates';
 
 export const cn = (...classes: (string | undefined | null | false)[]) => classes.filter(Boolean).join(' ');
 
@@ -28,13 +29,12 @@ export const getInitials = (name: string) => {
 
 export const calculateDueDateStatus = (dueDateStr?: string) => {
   if (!dueDateStr) return null;
-  const due = new Date(dueDateStr);
+  const due = parseLocalDate(dueDateStr);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  due.setHours(0, 0, 0, 0);
-  
+
   const diffTime = due.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
   
   if (diffDays < 0) return { label: 'ATRASADO', color: 'text-white bg-red-600 animate-pulse shadow-[0_0_8px_rgba(220,38,38,0.6)]' };
   if (diffDays <= 2) return { label: 'No limite', color: 'text-orange-800 bg-orange-200' };

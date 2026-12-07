@@ -11,6 +11,7 @@ import { TaskColumn } from '../components/kanban/TaskColumn';
 import { TaskCard } from '../components/kanban/TaskCard';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
 import { toast } from 'sonner';
+import { deleteErrorMessage } from '../lib/permissions';
 import { useConfirm } from '../hooks/useConfirm';
 import { mapStatusToDB, cn, SPRINT_STATUS_LABELS } from '../lib/utils';
 import { Button } from '../components/ui/Button';
@@ -158,7 +159,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
       if (selectedSprintId === sprintId) setSelectedSprintId('all');
       toast.success('Sprint excluída com sucesso.');
     } catch (err: any) {
-      toast.error('Erro ao excluir sprint: ' + (err.message || 'Tente novamente.'));
+      toast.error(deleteErrorMessage(err, 'esta sprint', activeMacroArea, staff));
     }
   };
 
@@ -186,7 +187,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
       onUpdateData(newData);
       toast.success('Tarefa excluída com sucesso.');
     } catch (err: any) {
-      toast.error('Erro ao excluir tarefa: ' + (err.message || 'Tente novamente.'));
+      toast.error(deleteErrorMessage(err, 'esta tarefa', activeMacroArea, staff));
     }
   };
 

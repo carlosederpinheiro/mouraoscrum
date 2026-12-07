@@ -26,6 +26,8 @@ export async function updateSprint(sprintId: string, fields: SprintFields): Prom
 }
 
 export async function deleteSprint(sprintId: string): Promise<void> {
-  const { error } = await supabase.from('sprints').delete().eq('id', sprintId);
+  const { data, error } = await supabase.from('sprints').delete().eq('id', sprintId).select('id');
   if (error) throw error;
+  // Com RLS, quem não tem permissão não recebe erro: a linha só não é apagada.
+  if (!data || data.length === 0) throw Object.assign(new Error('Só o PO da macroárea ou um administrador pode excluir.'), { code: '42501' });
 }
