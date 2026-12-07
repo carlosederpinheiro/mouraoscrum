@@ -4,11 +4,12 @@ import { Target, Briefcase, Users, LayoutDashboard, Search, Settings, FileText, 
 import { ResponsiveContainer, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, Bar, PieChart, Pie, Cell } from 'recharts';
 import { MacroAreaWithProjects, Staff, Task, MacroArea, CalendarEvent } from '../types';
 import { Modal } from '../components/shared/Modal';
-import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate } from '../lib/utils';
+import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus, formatDate, findStaffByName } from '../lib/utils';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { Button } from '../components/ui/Button';
+import { Avatar, AvatarGroup } from '../components/ui/Avatar';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
@@ -485,26 +486,11 @@ export function DashboardView({
                              </span>
                            </div>
                            
-                           <div className="flex -space-x-2">
-                             {task.assignees.slice(0, 3).map((a: string) => {
-                               const staffMember = staff.find(s => 
-                                 s.full_name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === 
-                                 a.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                               );
-                               return staffMember?.avatar_url ? (
-                                 <img key={a} src={staffMember.avatar_url} alt={a} title={a} className="w-8 h-8 rounded-full object-cover border-2 border-white shadow-sm ring-1 ring-slate-100" />
-                               ) : (
-                                 <div key={a} className="w-8 h-8 rounded-full bg-slate-100 text-[10px] font-bold text-slate-500 flex items-center justify-center border-2 border-white shadow-sm ring-1 ring-slate-100" title={a}>
-                                   {a.split(' ').map(n => n[0]).join('').substring(0, 2)}
-                                 </div>
-                               );
-                             })}
-                             {task.assignees.length > 3 && (
-                               <div className="w-8 h-8 rounded-full bg-slate-50 text-[10px] font-bold text-slate-400 flex items-center justify-center border-2 border-white shadow-sm ring-1 ring-slate-100">
-                                 +{task.assignees.length - 3}
-                               </div>
-                             )}
-                           </div>
+                           <AvatarGroup
+                             size="md"
+                             max={3}
+                             people={task.assignees.map((a: string) => ({ name: a, src: findStaffByName(staff, a)?.avatar_url }))}
+                           />
                         </div>
                       </div>
                     );
@@ -531,22 +517,13 @@ export function DashboardView({
                   const workloadPercent = Math.min(100, (user.total / 15) * 100); // 15 tasks is "full capacity"
                   const isOverloaded = user.total > 12;
                   
-                  const staffMember = staff.find(s => 
-                    s.full_name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === 
-                    user.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                  );
+                  const staffMember = findStaffByName(staff, user.name);
 
                   return (
                     <div key={user.name} className="space-y-1.5">
                        <div className="flex justify-between items-center gap-2">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            {staffMember?.avatar_url ? (
-                              <img src={staffMember.avatar_url} alt={user.name} className="w-6 h-6 rounded-full object-cover shadow-2xs ring-1 ring-slate-100 shrink-0" />
-                            ) : (
-                              <div className="w-6 h-6 rounded-full bg-brand-primary text-[9px] font-bold text-white flex items-center justify-center shadow-2xs ring-1 ring-slate-100 shrink-0">
-                                {user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-                              </div>
-                            )}
+                            <Avatar name={user.name} src={staffMember?.avatar_url} size="sm" />
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className="text-xs font-bold text-slate-800 truncate" title={user.name}>{user.name}</span>
                               {isOverloaded && (
@@ -738,19 +715,13 @@ export function DashboardView({
 
                   <div className="flex items-start gap-4 mb-5">
                     <div className="relative">
-                      {(() => {
-                        const staffMember = staff.find(s => 
-                          s.full_name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === 
-                          user.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-                        );
-                        return staffMember?.avatar_url ? (
-                          <img src={staffMember.avatar_url} alt={user.name} className="w-14 h-14 rounded-2xl object-cover border-2 border-slate-100 shadow-inner group-hover:scale-105 transition-transform duration-500" />
-                        ) : (
-                          <div className="w-14 h-14 rounded-2xl bg-brand-primary/5 text-brand-primary flex items-center justify-center font-bold text-sm border-2 border-slate-100 shadow-inner group-hover:bg-brand-primary group-hover:text-white group-hover:scale-105 transition-all duration-500">
-                            {user.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
-                          </div>
-                        );
-                      })()}
+                      <Avatar
+                        name={user.name}
+                        src={findStaffByName(staff, user.name)?.avatar_url}
+                        size="lg"
+                        shape="rounded"
+                        className="border-2 border-slate-100 group-hover:scale-105 transition-transform duration-500"
+                      />
                       <div className={cn(
                         "absolute -bottom-1 -right-1 w-5 h-5 rounded-lg border-2 border-white flex items-center justify-center text-white",
                         user.delayed === 0 ? "bg-emerald-500" : "bg-red-500 animate-pulse"

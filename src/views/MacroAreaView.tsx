@@ -8,6 +8,8 @@ import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { Button } from '../components/ui/Button';
+import { AvatarGroup } from '../components/ui/Avatar';
+import { StaffPicker } from '../components/ui/StaffPicker';
 
 export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, companies = [], staff = [] }: { area: MacroAreaWithProjects, onSelectProject: (id: string) => void, onUpdateData: (data: MacroAreaWithProjects[]) => void, allData: MacroAreaWithProjects[], companies?: Company[], staff?: Staff[] }) {
   const { confirm } = useConfirm();
@@ -225,21 +227,14 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
                     {(project as any).staff_ids && (project as any).staff_ids.length > 0 && (
                         <div className="flex flex-col gap-2">
                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Time Alocado</span>
-                           <div className="flex -space-x-2 overflow-hidden">
-                              {(project as any).staff_ids.map((sid: string) => {
-                                const member = staff.find(s => s.id === sid);
-                                if (!member) return null;
-                                return (
-                                  <img 
-                                    key={sid}
-                                    src={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name)}&background=random`} 
-                                    alt={member.full_name}
-                                    title={member.full_name}
-                                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white object-cover"
-                                  />
-                                );
-                              })}
-                           </div>
+                           <AvatarGroup
+                             size="md"
+                             max={6}
+                             people={(project as any).staff_ids
+                               .map((sid: string) => staff.find(s => s.id === sid))
+                               .filter(Boolean)
+                               .map((m: Staff) => ({ name: m.full_name, src: m.avatar_url }))}
+                           />
                         </div>
                       )}
                       <div className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex-1">
@@ -292,23 +287,8 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Equipe Staff (Selecione Vários)</label>
-            <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto p-2 bg-slate-50 border border-slate-200 rounded-lg">
-              {staff.map(s => (
-                <label key={s.id} className="flex items-center gap-2 p-1.5 hover:bg-white rounded cursor-pointer transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={selectedStaffIds.includes(s.id)}
-                    onChange={(e) => {
-                      if (e.target.checked) setSelectedStaffIds([...selectedStaffIds, s.id]);
-                      else setSelectedStaffIds(selectedStaffIds.filter(id => id !== s.id));
-                    }}
-                    className="rounded border-slate-300 text-brand-primary focus:ring-brand-primary"
-                  />
-                  <span className="text-xs font-bold text-slate-700 truncate">{s.full_name}</span>
-                </label>
-              ))}
-            </div>
+            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Equipe do Projeto</label>
+            <StaffPicker multiple staff={staff} value={selectedStaffIds} onChange={setSelectedStaffIds} />
           </div>
           <Button size="lg" fullWidth className="mt-2" type="submit">
             {editingProject ? "SALVAR ALTERAÇÕES" : "CRIAR PROJETO"}

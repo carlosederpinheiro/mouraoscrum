@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
+import { Avatar } from '../components/ui/Avatar';
 
 export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: { 
   staff: Staff[], 
@@ -181,11 +182,7 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
           >
             <div className="p-6 flex items-start gap-5">
               <div className="relative shrink-0">
-                <img 
-                  src={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name)}&background=random`} 
-                  alt={member.full_name}
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-slate-100 shadow-inner group-hover:scale-105 transition-transform duration-500"
-                />
+                <Avatar name={member.full_name} src={member.avatar_url} size="xl" shape="rounded" className="border-2 border-slate-100 group-hover:scale-105 transition-transform duration-500" />
                 <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-emerald-500 rounded-lg border-2 border-white flex items-center justify-center text-white">
                   <CheckCircle2 size={12} strokeWidth={3} />
                 </div>

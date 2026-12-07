@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Modal } from '../shared/Modal';
 import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
 import { mapStatusToDB } from '../../lib/utils';
-import { ImageWithFallback } from '../figma/ImageWithFallback';
+import { StaffPicker } from '../ui/StaffPicker';
 import { Button } from '../ui/Button';
 
 interface TaskEditModalProps {
@@ -105,12 +105,6 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
 
   const removeChecklist = (index: number) => {
     setNewTaskChecklists(newTaskChecklists.filter((_, i) => i !== index));
-  };
-
-  const toggleAssignee = (profileId: string) => {
-    setNewTaskAssigneeIds(prev => 
-      prev.includes(profileId) ? prev.filter(id => id !== profileId) : [...prev, profileId]
-    );
   };
 
   const handleSaveTask = async (e: React.FormEvent) => {
@@ -316,24 +310,15 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
 
               <div>
                 <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Users size={16} className="text-purple-500" /> Equipe do Projeto
+                  <Users size={16} className="text-purple-500" /> Responsáveis
                 </label>
-                <div className="grid grid-cols-2 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-inner max-h-[180px] overflow-y-auto custom-scrollbar">
-                   {availableStaffIds.map(sid => {
-                     const member = staff.find(s => s.id === sid);
-                     if (!member) return null;
-                     const isSelected = newTaskAssigneeIds.includes(sid);
-                     return (
-                       <div key={sid} onClick={() => toggleAssignee(sid)} className={`flex items-center gap-3 p-2.5 rounded-xl cursor-pointer transition-all border-2 ${isSelected ? 'bg-brand-accent/5 border-brand-accent' : 'bg-white border-transparent hover:border-slate-300'}`}>
-                         <ImageWithFallback src={member.avatar_url || ''} alt={member.full_name} className="w-8 h-8 rounded-full object-cover shrink-0 shadow-sm" />
-                         <span className={`text-xs font-bold truncate ${isSelected ? 'text-brand-accent' : 'text-slate-600'}`}>{member.full_name}</span>
-                       </div>
-                     )
-                   })}
-                   {availableStaffIds.length === 0 && (
-                     <div className="col-span-2 text-sm text-slate-400 font-medium text-center py-4">Nenhum membro vinculado ao projeto.</div>
-                   )}
-                </div>
+                <StaffPicker
+                  multiple
+                  staff={staff.filter(s => availableStaffIds.includes(s.id))}
+                  value={newTaskAssigneeIds}
+                  onChange={setNewTaskAssigneeIds}
+                  emptyMessage="Nenhum membro vinculado ao projeto."
+                />
               </div>
             </div>
           </div>

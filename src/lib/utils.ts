@@ -67,3 +67,14 @@ export const formatDate = (dateString?: string, options?: Intl.DateTimeFormatOpt
   const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
   return date.toLocaleDateString('pt-BR', options);
 };
+
+/** Remove acentos e caixa para comparar nomes. */
+export const normalizeName = (name: string) =>
+  name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+
+/** Encontra um membro do staff pelo nome (ignora acentos e maiúsculas). */
+export const findStaffByName = <T extends { full_name: string }>(staff: T[] | undefined, name: string): T | undefined => {
+  if (!staff || !name) return undefined;
+  const target = normalizeName(name);
+  return staff.find(s => normalizeName(s.full_name) === target);
+};

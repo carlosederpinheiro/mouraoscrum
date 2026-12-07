@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { mapStatusToDB, cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { AvatarGroup } from '../components/ui/Avatar';
 
 export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, allData, companies = [], staff = [] }: { project: ProjectWithSprints, activeMacroArea: MacroAreaWithProjects, onBack: () => void, onUpdateData: (data: MacroAreaWithProjects[]) => void, allData: MacroAreaWithProjects[], companies?: Company[], staff?: Staff[] }) {
   const { confirm } = useConfirm();
@@ -341,21 +342,14 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
               </div>
               {(project as any).staff_ids && (project as any).staff_ids.length > 0 && (
                 <div className="flex items-center gap-2 border-l border-slate-100 pl-4 ml-2">
-                  <div className="flex -space-x-1.5">
-                    {(project as any).staff_ids.map((sid: string) => {
-                      const member = staff.find(s => s.id === sid);
-                      if (!member) return null;
-                      return (
-                        <img 
-                          key={sid}
-                          src={member.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.full_name)}&background=random`} 
-                          alt={member.full_name}
-                          title={`${member.full_name} (${member.role})`}
-                          className="w-6 h-6 rounded-full ring-2 ring-white object-cover shadow-sm"
-                        />
-                      );
-                    })}
-                  </div>
+                  <AvatarGroup
+                    size="sm"
+                    max={5}
+                    people={(project as any).staff_ids
+                      .map((sid: string) => staff.find(s => s.id === sid))
+                      .filter(Boolean)
+                      .map((m: Staff) => ({ name: m.full_name, src: m.avatar_url, title: `${m.full_name} (${m.role})` }))}
+                  />
                   <span className="text-[9px] font-bold text-slate-400 font-bold uppercase tracking-wider hidden sm:inline">{(project as any).staff_ids.length} MEMBROS</span>
                 </div>
               )}
