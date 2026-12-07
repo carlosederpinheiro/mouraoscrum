@@ -141,7 +141,7 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
             {area.projects.map((project, idx) => {
               const totalSprints = project.sprints.length;
-              const activeSprints = project.sprints.filter(s => s.tasks.some(t => t.status !== 'done')).length;
+              const activeSprints = project.sprints.filter(s => s.status === 'ativa').length;
               
               const totalTasks = project.sprints.reduce((acc, s) => acc + s.tasks.length, 0);
               const completedTasks = project.sprints.reduce((acc, s) => acc + s.tasks.filter(t => t.status === 'done').length, 0);

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, Plus, Edit, Trash, Calendar, Users, ListTodo, TrendingUp, CheckCircle2, Clock, MessageSquare, AlertCircle, Search, Filter, X, Briefcase, ChevronDown, CheckSquare } from 'lucide-react';
 import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragStartEvent, DragOverlay, defaultDropAnimationSideEffects } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
+import { SprintStatus, MacroAreaWithProjects, Staff, Company, ProjectWithSprints, Sprint, EnrichedTask, Task, TaskStatus, TaskPriority, SprintWithTasks } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { createSprint, updateSprint, deleteSprint } from '../services/sprints';
 import { updateTaskStatus, deleteTask } from '../services/tasks';
@@ -12,7 +12,7 @@ import { TaskCard } from '../components/kanban/TaskCard';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
-import { mapStatusToDB, cn } from '../lib/utils';
+import { mapStatusToDB, cn, SPRINT_STATUS_LABELS } from '../lib/utils';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
 import { AvatarGroup } from '../components/ui/Avatar';
@@ -31,7 +31,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
   const [newSprintTitle, setNewSprintTitle] = useState('');
   const [newSprintStartDate, setNewSprintStartDate] = useState('');
   const [newSprintEndDate, setNewSprintEndDate] = useState('');
-  const [newSprintStatus, setNewSprintStatus] = useState<'planejamento' | 'em_andamento' | 'concluido' | 'cancelado'>('planejamento');
+  const [newSprintStatus, setNewSprintStatus] = useState<SprintStatus>('planejamento');
 
   // New/Edit Task Form State
   const [projectTasks, setProjectTasks] = useState<EnrichedTask[]>([]);
@@ -370,7 +370,7 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
             >
               <option value="all">TODAS AS SPRINTS</option>
               {project.sprints.map((s, i) => (
-                <option key={s.id} value={s.id}>Sprint {String(i + 1).padStart(2, '0')}: {s.title}</option>
+                <option key={s.id} value={s.id}>Sprint {String(i + 1).padStart(2, '0')}: {s.title} ({SPRINT_STATUS_LABELS[s.status ?? 'planejamento'] ?? s.status})</option>
               ))}
             </select>
             <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-400">
@@ -437,11 +437,10 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
           </div>
           <div>
             <Label>Status</Label>
-            <Select value={newSprintStatus} onChange={(e) => setNewSprintStatus(e.target.value as any)}>
-              <option value="planejamento">Planejamento</option>
-              <option value="em_andamento">Em Andamento</option>
-              <option value="concluido">Concluído</option>
-              <option value="cancelado">Cancelado</option>
+            <Select value={newSprintStatus} onChange={(e) => setNewSprintStatus(e.target.value as SprintStatus)}>
+              {(Object.keys(SPRINT_STATUS_LABELS) as SprintStatus[]).map(status => (
+                <option key={status} value={status}>{SPRINT_STATUS_LABELS[status]}</option>
+              ))}
             </Select>
           </div>
           <div className="flex gap-2 mt-2">
