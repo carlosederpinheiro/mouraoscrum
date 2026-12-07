@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Trash2, Calendar, Target, Clock, AlertTriangle, Building2, AlignLeft, Users, CheckCircle2 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { createTask, updateTask, setTaskAssignees, replaceTaskChecklists } from '../../services/tasks';
 import { toast } from 'sonner';
 import { Modal } from '../shared/Modal';
 import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Project, Sprint } from '../../types';
@@ -113,52 +113,23 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
     try {
       let taskId = task?.id;
 
+      const fields = {
+        title: newTaskTitle,
+        priority: newTaskPriority,
+        due_date: newTaskDueDate || null,
+        sprint_id: newTaskSprintId,
+        company_id: newTaskCompanyId || null
+      };
+
       if (task) {
-        const { error } = await supabase.from('tasks').update({
-          title: newTaskTitle,
-          status: mapStatusToDB(newTaskStatus),
-          priority: newTaskPriority,
-          due_date: newTaskDueDate || null,
-          sprint_id: newTaskSprintId,
-          company_id: newTaskCompanyId || null
-        }).eq('id', task.id);
-
-        if (error) throw error;
-        await supabase.from('task_assignees').delete().eq('task_id', task.id);
+        await updateTask(task.id, { ...fields, status: newTaskStatus });
       } else {
-        const { data: inserted, error } = await supabase.from('tasks').insert({
-          title: newTaskTitle,
-          status: mapStatusToDB('todo'),
-          priority: newTaskPriority,
-          due_date: newTaskDueDate || null,
-          sprint_id: newTaskSprintId,
-          company_id: newTaskCompanyId || null
-        }).select().single();
-
-        if (error) throw error;
-        taskId = inserted.id;
-      }
-
-      if (newTaskAssigneeIds.length > 0 && taskId) {
-        const assigneesToInsert = newTaskAssigneeIds.map(profileId => ({
-          task_id: taskId,
-          profile_id: profileId
-        }));
-        const { error: assigneesError } = await supabase.from('task_assignees').insert(assigneesToInsert);
-        if (assigneesError) throw assigneesError;
+        taskId = await createTask(fields);
       }
 
       if (taskId) {
-        await supabase.from('task_checklists').delete().eq('task_id', taskId);
-        if (newTaskChecklists.length > 0) {
-          const checklistsToInsert = newTaskChecklists.map(c => ({
-            task_id: taskId,
-            title: c.title,
-            is_completed: c.is_completed
-          }));
-          const { error: checklistsError } = await supabase.from('task_checklists').insert(checklistsToInsert);
-          if (checklistsError) throw checklistsError;
-        }
+        await setTaskAssignees(taskId, newTaskAssigneeIds);
+        await replaceTaskChecklists(taskId, newTaskChecklists);
       }
 
       const taskData: any = {

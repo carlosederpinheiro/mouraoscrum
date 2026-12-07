@@ -4,6 +4,7 @@ import { Plus, Briefcase, Edit, Trash, FileText, Users, ChevronLeft, ListTodo, T
 import { Company, MacroAreaWithProjects, EnrichedTask, TaskStatus, Staff } from '../types';
 import { Modal } from '../components/shared/Modal';
 import { supabase } from '../lib/supabase';
+import { updateTaskStatus, deleteTask } from '../services/tasks';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent, DragOverlay, defaultDropAnimationSideEffects } from '@dnd-kit/core';
@@ -105,8 +106,7 @@ export function CompaniesView({
   const handleUpdateTaskStatus = async (taskId: string, newStatus: TaskStatus) => {
     if (!data || !onUpdateGlobalData) return;
     try {
-      const { error } = await supabase.from('tasks').update({ status: mapStatusToDB(newStatus) }).eq('id', taskId);
-      if (error) throw error;
+      await updateTaskStatus(taskId, newStatus);
       
       const newData = data.map(area => ({
         ...area,
@@ -187,8 +187,7 @@ export function CompaniesView({
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase.from('tasks').delete().eq('id', taskId);
-      if (error) throw error;
+      await deleteTask(taskId);
 
       if (data && onUpdateGlobalData) {
         const newData = data.map(area => ({
