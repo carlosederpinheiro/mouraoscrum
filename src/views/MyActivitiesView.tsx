@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { supabase } from '../lib/supabase';
 import { Button } from '../components/ui/Button';
+import { Input, Select, Label } from '../components/ui/Field';
 
 export function MyActivitiesView({ 
   data, 
@@ -590,49 +591,45 @@ export function MyActivitiesView({
       >
         <form onSubmit={handleCreatePersonalTask} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">O que precisa ser feito?</label>
-            <input 
+            <Label>O que precisa ser feito?</Label>
+            <Input 
               type="text" 
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all font-bold text-slate-800"
               placeholder="Ex: Revisar planilha de custos particular..."
               autoFocus
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Prazo (Opcional)</label>
-              <input 
+              <Label>Prazo (Opcional)</Label>
+              <Input 
                 type="date" 
                 value={newTaskDeadline}
                 onChange={(e) => setNewTaskDeadline(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all font-bold text-slate-800"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Prioridade</label>
-              <select 
+              <Label>Prioridade</Label>
+              <Select 
                 value={newTaskPriority}
                 onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all font-bold text-slate-800"
               >
                 <option value="low">Baixa</option>
                 <option value="medium">Média</option>
                 <option value="high">Alta</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Empresa / Cliente (Opcional)</label>
-            <select 
+            <Label>Empresa / Cliente (Opcional)</Label>
+            <Select 
               value={newTaskCompanyId}
               onChange={(e) => setNewTaskCompanyId(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/50 focus:border-brand-accent transition-all font-bold text-slate-800"
             >
               <option value="">Nenhuma</option>
               {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </div>
 
           {/* Checklist */}
@@ -677,7 +674,7 @@ export function MyActivitiesView({
               ))}
             </div>
             <div className="flex gap-2">
-              <input 
+              <Input 
                 type="text" 
                 value={newChecklistTitle} 
                 onChange={(e) => setNewChecklistTitle(e.target.value)}
@@ -690,8 +687,7 @@ export function MyActivitiesView({
                     }
                   }
                 }}
-                placeholder="Adicionar item (Pressione Enter)"
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-accent/30 transition-all text-slate-700"
+                placeholder="Adicionar item (Pressione Enter)" className="flex-1"
               />
               <button 
                 type="button"

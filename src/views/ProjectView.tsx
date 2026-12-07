@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { mapStatusToDB, cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { Input, Select, Label } from '../components/ui/Field';
 import { AvatarGroup } from '../components/ui/Avatar';
 
 export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, allData, companies = [], staff = [] }: { project: ProjectWithSprints, activeMacroArea: MacroAreaWithProjects, onBack: () => void, onUpdateData: (data: MacroAreaWithProjects[]) => void, allData: MacroAreaWithProjects[], companies?: Company[], staff?: Staff[] }) {
@@ -429,27 +430,27 @@ export function ProjectView({ project, activeMacroArea, onBack, onUpdateData, al
       <Modal isOpen={isSprintModalOpen} onClose={() => setIsSprintModalOpen(false)} title={editingSprint ? "Editar Sprint" : "Nova Sprint"}>
         <form onSubmit={handleSaveSprint} className="flex flex-col gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Título da Sprint</label>
-            <input type="text" autoFocus value={newSprintTitle} onChange={(e) => setNewSprintTitle(e.target.value)} placeholder="Ex: Sprint 4: Desenvolvimento..." className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
+            <Label>Título da Sprint</Label>
+            <Input type="text" autoFocus value={newSprintTitle} onChange={(e) => setNewSprintTitle(e.target.value)} placeholder="Ex: Sprint 4: Desenvolvimento..." />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Data de Início</label>
-              <input type="date" value={newSprintStartDate} onChange={(e) => setNewSprintStartDate(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
+              <Label>Data de Início</Label>
+              <Input type="date" value={newSprintStartDate} onChange={(e) => setNewSprintStartDate(e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Data Final</label>
-              <input type="date" value={newSprintEndDate} onChange={(e) => setNewSprintEndDate(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
+              <Label>Data Final</Label>
+              <Input type="date" value={newSprintEndDate} onChange={(e) => setNewSprintEndDate(e.target.value)} />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Status</label>
-            <select value={newSprintStatus} onChange={(e) => setNewSprintStatus(e.target.value as any)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium cursor-pointer">
+            <Label>Status</Label>
+            <Select value={newSprintStatus} onChange={(e) => setNewSprintStatus(e.target.value as any)}>
               <option value="planejamento">Planejamento</option>
               <option value="em_andamento">Em Andamento</option>
               <option value="concluido">Concluído</option>
               <option value="cancelado">Cancelado</option>
-            </select>
+            </Select>
           </div>
           <div className="flex gap-2 mt-2">
             <Button size="lg" className="flex-1" type="submit">

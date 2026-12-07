@@ -77,6 +77,7 @@ import { useScrumData } from './hooks/useScrumData';
 import { Logo } from './components/shared/Logo';
 import { Modal } from './components/shared/Modal';
 import { Button } from './components/ui/Button';
+import { Input, Label } from './components/ui/Field';
 import { Avatar } from './components/ui/Avatar';
 import { StaffPicker } from './components/ui/StaffPicker';
 import { cn, getPriorityColor, getPriorityLabel, getInitials, calculateDueDateStatus } from './lib/utils';
@@ -1034,11 +1035,11 @@ export default function App() {
     <Modal isOpen={isMacroModalOpen} onClose={() => setIsMacroModalOpen(false)} title={editingMacroArea ? "Editar Macroárea" : "Nova Macroárea"}>
         <form onSubmit={handleSaveMacroArea} className="flex flex-col gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Título da Macroárea</label>
-            <input type="text" autoFocus value={newMacroTitle} onChange={(e) => setNewMacroTitle(e.target.value)} placeholder="Ex: Financeiro" className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
+            <Label>Título da Macroárea</Label>
+            <Input type="text" autoFocus value={newMacroTitle} onChange={(e) => setNewMacroTitle(e.target.value)} placeholder="Ex: Financeiro" />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Product Owner (opcional)</label>
+            <Label>Product Owner (opcional)</Label>
             <StaffPicker staff={staff} value={newMacroPO} onChange={setNewMacroPO} />
           </div>
           <Button size="lg" fullWidth type="submit">
