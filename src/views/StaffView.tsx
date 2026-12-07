@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
 import { Input, Select, Label } from '../components/ui/Field';
 import { Avatar } from '../components/ui/Avatar';
+import { AvatarUpload } from '../components/ui/AvatarUpload';
 
 export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: { 
   staff: Staff[], 
@@ -26,6 +27,8 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
   const [email, setEmail] = useState('');
   const [avatar, setAvatar] = useState('');
   const [password, setPassword] = useState('Mudar123@');
+  // Pasta temporária para a foto de um membro que ainda não tem id (só admins criam membros).
+  const [uploadFolderForNewMember] = useState(() => `novo-${crypto.randomUUID()}`);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,7 +65,7 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
             data: {
               full_name: name,
               role: role,
-              avatar_url: avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`
+              avatar_url: avatar || ''
             }
           }
         });
@@ -70,7 +73,7 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
         if (signUpError) throw signUpError;
         
         if (authData.user) {
-          const profileAvatar = avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`;
+          const profileAvatar = avatar || '';
           const { error: profileError } = await supabase.from('profiles').upsert({
             id: authData.user.id,
             full_name: name,
@@ -268,10 +271,12 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
             </div>
           </div>
           <div>
-            <Label>URL do Avatar (Opcional)</Label>
-            <Input 
-              type="text" value={avatar} onChange={(e) => setAvatar(e.target.value)}
-              placeholder="https://..."
+            <Label>Foto (opcional)</Label>
+            <AvatarUpload
+              name={name}
+              value={avatar}
+              onChange={setAvatar}
+              ownerId={editingMember?.id || uploadFolderForNewMember}
             />
           </div>
           <div>
