@@ -6,7 +6,7 @@ Plataforma interna de gestão de projetos em formato Scrum, acompanhamento de me
 - **Repositório Git:** `carlosederpinheiro/mouraoscrum` (branch principal: `main`)
 - **Hospedagem Frontend & Serverless API:** Vercel
 - **Banco de Dados, Auth, Realtime & Webhooks:** Supabase (PostgreSQL)
-- **Automação de Sincronização (Cron):** GitHub Actions
+- **Sincronização com o Apple Calendar:** Supabase Edge Function `calendar-sync` + `pg_cron` (a cada 30 s), desde o PR #10. *(O GitHub Actions antigo foi removido; veja [07. Histórico de Mudanças](docs/07-HISTORICO-DE-MUDANCAS-PR1-A-PR15.md).)*
 
 ---
 
@@ -22,6 +22,7 @@ Esta documentação foi estruturada para permitir o **handover completo** do pro
 | **[04. Funcionalidades & Regras de Negócio](docs/04-FUNCIONALIDADES-E-FLUXOS.md)** | Guia funcional de cada módulo: Portal de Login, Dashboard, Minhas Atividades, Calendário, Empresas, Staff, Macroáreas, Projetos/Sprints/Kanban, Busca Global, Notificações e Perfil. |
 | **[05. Deploy, Ambientes & Infraestrutura](docs/05-DEPLOY-E-INFRAESTRUTURA.md)** | Configuração de variáveis de ambiente, Vercel, DNS customizado, GitHub Actions Secrets, Supabase Webhooks, fluxo de desenvolvimento local e deploy em produção. |
 | **[06. Handover, Segurança & Dívidas Técnicas](docs/06-HANDOVER-SEGURANCA-E-DIVIDAS-TECNICAS.md)** | **Leitura obrigatória no repasse:** checklist de acessos, vulnerabilidades críticas para correção imediata (rotação de credenciais), catálogo exato de bugs/stubs com arquivo e linha, erros de TypeScript e roadmap técnico. |
+| **[07. Histórico de Mudanças (PR 1 a PR 15)](docs/07-HISTORICO-DE-MUDANCAS-PR1-A-PR15.md)** | Relatório de tudo o que mudou em 07/12/2026: auditoria de interface, camada `services/`, segurança, nova sincronização com o iCloud, correções de Scrum/Kanban (A1, A4, A5, A6, A10), migrações aplicadas no Supabase e pendências. **Os docs 01 a 06 descrevem o sistema antes destes PRs.** |
 
 ---
 
@@ -82,7 +83,7 @@ O servidor Vite iniciará em **`http://localhost:3000`** (`--host=0.0.0.0`, aces
 | `npm run dev` | Inicia o servidor de desenvolvimento Vite na porta `3000`. |
 | `npm run build` | Gera o bundle de produção em `dist/` e copia `dist/index.html` para `dist/404.html`. |
 | `npm run preview` | Serve localmente o build gerado em `dist/` para validação pré-deploy. |
-| `npm run lint` | Executa checagem estática de tipos TypeScript (`tsc --noEmit`). *(Veja os 4 erros conhecidos em [06. Handover](docs/06-HANDOVER-SEGURANCA-E-DIVIDAS-TECNICAS.md#erros-de-typescript-atuais-npm-run-lint)).* |
+| `npm run lint` | Executa checagem estática de tipos TypeScript (`tsc --noEmit`). *(Desde o PR #8 termina sem erros; veja [07. Histórico de Mudanças](docs/07-HISTORICO-DE-MUDANCAS-PR1-A-PR15.md)).* |
 | `npm run clean` | Remove a pasta `dist/`. |
 
 ### 5. Executar o script de sincronização do Calendário (Opcional)
@@ -105,22 +106,20 @@ python scripts/sync_apple.py
 
 ```text
 mouraoscrum/
-├── .github/
-│   └── workflows/
-│       └── cron-sync.yml          # Cron GitHub Actions (30 em 30 min): Apple -> Supabase
 ├── api/
-│   └── webhook.py                 # Serverless Function FastAPI (Vercel): Supabase -> Apple
+│   └── webhook.py                 # Antiga função da Vercel (sem uso desde o PR #10; remover após trocar a senha)
 ├── docs/                          # Documentação técnica completa do projeto
 │   ├── 01-ARQUITETURA.md
 │   ├── 02-BANCO-DE-DADOS.md
 │   ├── 03-INTEGRACAO-CALENDARIO.md
 │   ├── 04-FUNCIONALIDADES-E-FLUXOS.md
 │   ├── 05-DEPLOY-E-INFRAESTRUTURA.md
-│   └── 06-HANDOVER-SEGURANCA-E-DIVIDAS-TECNICAS.md
+│   ├── 06-HANDOVER-SEGURANCA-E-DIVIDAS-TECNICAS.md
+│   └── 07-HISTORICO-DE-MUDANCAS-PR1-A-PR15.md
 ├── public/
 │   └── icone192.png               # Favicon / ícone da aplicação
 ├── scripts/
-│   └── sync_apple.py              # Script Python de importação e reconciliação CalDAV
+│   └── sync_apple.py              # Antigo script de sincronização (sem uso desde o PR #10)
 ├── src/
 │   ├── assets/                    # Imagens estáticas (logo_consultoria.png, fundo_login.png)
 │   ├── components/
