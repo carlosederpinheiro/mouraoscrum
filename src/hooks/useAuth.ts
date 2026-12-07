@@ -3,21 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { Staff } from '../types';
 
+const GUEST_USER: Staff = {
+  id: 'guest',
+  full_name: 'Visitante',
+  role: 'staff',
+  email: '',
+  avatar_url: ''
+};
+
 export function useAuth() {
   const navigate = useNavigate();
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
 
-  // Simulated Current User (Initial state)
-  const [currentUser, setCurrentUser] = useState<Staff>({
-    id: 'guest',
-    full_name: 'Visitante',
-    role: 'staff',
-    email: '',
-    avatar_url: ''
-  });
+  // Só é true quando existe uma sessão válida do Supabase Auth.
+  // As rotas internas (/dashboard) dependem disso para não abrir sem login.
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentUser, setCurrentUser] = useState<Staff>(GUEST_USER);
 
   const syncUser = async (sbUser: any) => {
-    
+    setIsAuthenticated(true);
     try {
       const { data: profile, error } = await supabase
         .from('profiles')
@@ -69,7 +73,9 @@ export function useAuth() {
       if (session?.user) {
         syncUser(session.user);
       } else {
-        // Handle logout or no session
+        // Logout, sessão expirada ou ausência de sessão
+        setIsAuthenticated(false);
+        setCurrentUser(GUEST_USER);
         setIsLoadingAuth(false);
         navigate('/');
       }
@@ -80,19 +86,15 @@ export function useAuth() {
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
-    setCurrentUser({
-      id: 'guest',
-      full_name: 'Visitante',
-      role: 'staff',
-      email: '',
-      avatar_url: ''
-    });
+    setIsAuthenticated(false);
+    setCurrentUser(GUEST_USER);
     navigate('/');
   };
 
   return {
     currentUser,
     setCurrentUser,
+    isAuthenticated,
     isLoadingAuth,
     handleLogout
   };
