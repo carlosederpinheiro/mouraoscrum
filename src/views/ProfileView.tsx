@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
 import { Input, Label } from '../components/ui/Field';
+import { AvatarUpload } from '../components/ui/AvatarUpload';
 
 export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser: (user: Staff) => void }) {
   const [name, setName] = useState(user.full_name);
@@ -93,17 +94,6 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
                   name.split(' ').map(n => n[0]).join('')
                 )}
               </div>
-              {isEditing && (
-                <div 
-                  onClick={() => {
-                    const newAvatar = prompt('Insira a URL da nova imagem:', avatar);
-                    if (newAvatar !== null) setAvatar(newAvatar);
-                  }}
-                  className="absolute inset-0 bg-black/40 rounded-3xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  <Edit size={24} className="text-white" />
-                </div>
-              )}
             </div>
 
             <div className="flex-1 text-center md:text-left">
@@ -147,11 +137,9 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
               </div>
 
               <div>
-                <Label>URL da Foto de Perfil (Avatar)</Label>
-                <Input 
-                  type="text" value={avatar} onChange={(e) => setAvatar(e.target.value)} disabled={!isEditing}
-                  placeholder="https://images.unsplash.com/..."
-                />
+                <Label>Foto de Perfil</Label>
+                <AvatarUpload name={name} value={avatar} onChange={setAvatar} ownerId={user.id} disabled={!isEditing} size="lg" />
+                {!isEditing && <p className="mt-1 text-[11px] font-medium text-slate-400">Clique em "Editar Perfil" para trocar a foto.</p>}
               </div>
 
               <div className="pt-6 border-t border-slate-100">
