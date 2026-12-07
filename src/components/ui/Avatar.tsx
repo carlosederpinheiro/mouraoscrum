@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { cn, getInitials } from '../../lib/utils';
+import { getInitials } from '../../lib/utils';
+import { cx as cn } from './cx';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 

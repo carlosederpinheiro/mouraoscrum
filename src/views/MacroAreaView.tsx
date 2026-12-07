@@ -8,6 +8,7 @@ import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { Button } from '../components/ui/Button';
+import { Input, Select, Label } from '../components/ui/Field';
 import { AvatarGroup } from '../components/ui/Avatar';
 import { StaffPicker } from '../components/ui/StaffPicker';
 
@@ -272,22 +273,21 @@ export function MacroAreaView({ area, onSelectProject, onUpdateData, allData, co
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingProject ? "Editar Projeto" : "Novo Projeto"}>
         <form onSubmit={handleSaveProject} className="flex flex-col gap-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Título do Projeto</label>
-            <input type="text" autoFocus value={newProjectTitle} onChange={(e) => setNewProjectTitle(e.target.value)} placeholder="Digite o nome do projeto..." className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium" />
+            <Label>Título do Projeto</Label>
+            <Input type="text" autoFocus value={newProjectTitle} onChange={(e) => setNewProjectTitle(e.target.value)} placeholder="Digite o nome do projeto..." />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Empresa Associada</label>
-            <select 
+            <Label>Empresa Associada</Label>
+            <Select 
               value={selectedCompanyId} 
               onChange={(e) => setSelectedCompanyId(e.target.value)}
-              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-medium cursor-pointer"
             >
               <option value="">Nenhuma Empresa</option>
               {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Equipe do Projeto</label>
+            <Label>Equipe do Projeto</Label>
             <StaffPicker multiple staff={staff} value={selectedStaffIds} onChange={setSelectedStaffIds} />
           </div>
           <Button size="lg" fullWidth className="mt-2" type="submit">

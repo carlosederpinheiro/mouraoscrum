@@ -25,6 +25,7 @@ import { toast } from 'sonner';
 import { useConfirm } from '../hooks/useConfirm';
 import { cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { Input, Textarea, Label, ModalFooter } from '../components/ui/Field';
 
 // Helper seguro para formatar datas no fuso horário LOCAL (YYYY-MM-DD)
 const formatLocalDate = (d: Date): string => {
@@ -930,16 +931,15 @@ export function CalendarView() {
       >
         <form onSubmit={handleSaveEvent} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <Label>
               Título do Evento *
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
               required
               value={formTitle}
               onChange={(e) => setFormTitle(e.target.value)}
               placeholder="Ex: Reunião com Diretoria"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
           </div>
 
@@ -958,28 +958,26 @@ export function CalendarView() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <Label>
                 Data de Início *
-              </label>
-              <input
+              </Label>
+              <Input
                 type="date"
                 required
                 value={formStartDate}
                 onChange={(e) => handleStartDateChange(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
             </div>
             {!formAllDay && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <Label>
                   Horário de Início
-                </label>
-                <input
+                </Label>
+                <Input
                   type="time"
                   required
                   value={formStartTime}
                   onChange={(e) => handleStartTimeChange(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
               </div>
             )}
@@ -987,59 +985,55 @@ export function CalendarView() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <Label>
                 Data de Término
-              </label>
-              <input
+              </Label>
+              <Input
                 type="date"
                 value={formEndDate}
                 onChange={(e) => setFormEndDate(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
               />
             </div>
             {!formAllDay && (
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <Label>
                   Horário de Término
-                </label>
-                <input
+                </Label>
+                <Input
                   type="time"
                   required
                   value={formEndTime}
                   onChange={(e) => setFormEndTime(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
                 />
               </div>
             )}
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <Label>
               Localização ou Link
-            </label>
-            <input
+            </Label>
+            <Input
               type="text"
               value={formLocation}
               onChange={(e) => setFormLocation(e.target.value)}
               placeholder="Ex: Sala de Reunião 2 ou Google Meet"
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <Label>
               Descrição
-            </label>
-            <textarea
+            </Label>
+            <Textarea
               rows={3}
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               placeholder="Pauta da reunião, observações..."
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary resize-none"
             />
           </div>
 
-          <div className="pt-2 flex items-center justify-end gap-2">
+          <ModalFooter>
             <Button variant="ghost"
               type="button"
               onClick={() => setIsEventModalOpen(false)}
@@ -1052,7 +1046,7 @@ export function CalendarView() {
             >
               {isSubmitting ? 'Salvando...' : editingEventId ? 'Salvar Alterações' : 'Criar Compromisso'}
             </Button>
-          </div>
+          </ModalFooter>
         </form>
       </Modal>
 

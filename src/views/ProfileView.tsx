@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { cn } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { Input, Label } from '../components/ui/Field';
 
 export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser: (user: Staff) => void }) {
   const [name, setName] = useState(user.full_name);
@@ -131,50 +132,37 @@ export function ProfileView({ user, onUpdateUser }: { user: Staff, onUpdateUser:
             <form onSubmit={handleSave} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nome Completo</label>
-                  <input 
+                  <Label>Nome Completo</Label>
+                  <Input 
                     type="text" value={name} onChange={(e) => setName(e.target.value)} disabled={!isEditing}
-                    className={cn(
-                      "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 transition-all outline-none",
-                      isEditing ? "focus:ring-2 focus:ring-brand-accent bg-white" : "cursor-not-allowed opacity-70"
-                    )}
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">E-mail Corporativo</label>
-                  <input 
+                  <Label>E-mail Corporativo</Label>
+                  <Input 
                     type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={true}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 transition-all outline-none cursor-not-allowed opacity-70"
                   />
                   <p className="mt-1 text-[10px] text-slate-400 font-bold uppercase tracking-wider">O e-mail primário não pode ser alterado por aqui.</p>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">URL da Foto de Perfil (Avatar)</label>
-                <input 
+                <Label>URL da Foto de Perfil (Avatar)</Label>
+                <Input 
                   type="text" value={avatar} onChange={(e) => setAvatar(e.target.value)} disabled={!isEditing}
                   placeholder="https://images.unsplash.com/..."
-                  className={cn(
-                    "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 transition-all outline-none",
-                    isEditing ? "focus:ring-2 focus:ring-brand-accent bg-white" : "cursor-not-allowed opacity-70"
-                  )}
                 />
               </div>
 
               <div className="pt-6 border-t border-slate-100">
                 <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4">Segurança</h4>
                 <div className="max-w-md">
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nova Senha (Mínimo 6 caracteres)</label>
+                  <Label>Nova Senha (Mínimo 6 caracteres)</Label>
                   <div className="relative">
-                    <input 
+                    <Input 
                       type={showPassword ? "text" : "password"} 
                       value={password} onChange={(e) => setPassword(e.target.value)} disabled={!isEditing}
-                      placeholder={isEditing ? "Deixe em branco para não alterar" : "••••••••"}
-                      className={cn(
-                        "w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 transition-all outline-none",
-                        isEditing ? "focus:ring-2 focus:ring-brand-accent bg-white" : "cursor-not-allowed opacity-70"
-                      )}
+                      placeholder={isEditing ? "Deixe em branco para não alterar" : "••••••••"} className="pr-12"
                     />
                     <button 
                       type="button"

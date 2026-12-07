@@ -7,6 +7,7 @@ import { EnrichedTask, MacroAreaWithProjects, Staff, Company, TaskStatus, Projec
 import { mapStatusToDB, findStaffByName } from '../../lib/utils';
 import { StaffPicker } from '../ui/StaffPicker';
 import { Button } from '../ui/Button';
+import { Input, Select, Textarea, Label } from '../ui/Field';
 
 interface TaskEditModalProps {
   isOpen: boolean;
@@ -217,22 +218,21 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
             {/* Left Column */}
             <div className="space-y-8">
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Label>
                   <AlignLeft size={16} className="text-brand-accent" /> Título da Tarefa
-                </label>
-                <textarea 
-                  value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-accent focus:outline-none text-lg font-bold text-slate-800 resize-none min-h-[100px]"
+                </Label>
+                <Textarea 
+                  value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} className="text-lg min-h-[100px] font-bold"
                   placeholder="Ex: Implementar Nova Funcionalidade..." required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Label>
                   Checklist / Subtarefas
-                </label>
+                </Label>
                 <div className="flex gap-2 mb-4">
-                  <input type="text" value={newChecklistTitle} onChange={(e) => setNewChecklistTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addChecklist())} placeholder="Adicionar novo item ao checklist..." className="flex-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-accent focus:outline-none font-medium" />
+                  <Input type="text" value={newChecklistTitle} onChange={(e) => setNewChecklistTitle(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addChecklist())} placeholder="Adicionar novo item ao checklist..." className="flex-1" />
                   <Button variant="primary" type="button" onClick={addChecklist}>
                     <Plus size={20} />
                   </Button>
@@ -269,48 +269,48 @@ export function TaskEditModal({ isOpen, onClose, task, globalData, staff, compan
             <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Label>
                     <Target size={16} className="text-brand-primary" /> Sprint
-                  </label>
-                  <select value={newTaskSprintId} onChange={(e) => setNewTaskSprintId(e.target.value)} required className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent cursor-pointer appearance-none">
+                  </Label>
+                  <Select value={newTaskSprintId} onChange={(e) => setNewTaskSprintId(e.target.value)} required>
                     <option value="">Selecione...</option>
                     {availableSprints.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Label>
                     <AlertTriangle size={16} className="text-amber-500" /> Prioridade
-                  </label>
-                  <select value={newTaskPriority} onChange={(e) => setNewTaskPriority(e.target.value as any)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent cursor-pointer appearance-none">
+                  </Label>
+                  <Select value={newTaskPriority} onChange={(e) => setNewTaskPriority(e.target.value as any)}>
                     <option value="low">Baixa</option>
                     <option value="medium">Média</option>
                     <option value="high">Alta</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Label>
                     <Building2 size={16} className="text-slate-500" /> Empresa
-                  </label>
-                  <select value={newTaskCompanyId} onChange={(e) => setNewTaskCompanyId(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-accent cursor-pointer appearance-none">
+                  </Label>
+                  <Select value={newTaskCompanyId} onChange={(e) => setNewTaskCompanyId(e.target.value)}>
                     <option value="">Nenhuma</option>
                     {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <Label>
                     <Calendar size={16} className="text-emerald-500" /> Entrega
-                  </label>
-                  <input type="date" value={newTaskDueDate} onChange={(e) => setNewTaskDueDate(e.target.value)} className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-accent focus:outline-none text-sm font-bold text-slate-700 cursor-pointer" />
+                  </Label>
+                  <Input type="date" value={newTaskDueDate} onChange={(e) => setNewTaskDueDate(e.target.value)} />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Label>
                   <Users size={16} className="text-purple-500" /> Responsáveis
-                </label>
+                </Label>
                 <StaffPicker
                   multiple
                   staff={staff.filter(s => availableStaffIds.includes(s.id))}

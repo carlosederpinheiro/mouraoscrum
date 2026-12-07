@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
+import { Input, Select, Label } from '../components/ui/Field';
 import { Avatar } from '../components/ui/Avatar';
 
 export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: { 
@@ -235,55 +236,49 @@ export function StaffView({ staff, onUpdateStaff, onDeleteStaff, data }: {
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingMember ? "Editar Membro" : "Novo Membro do Staff"}>
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nome Completo</label>
-            <input 
+            <Label>Nome Completo</Label>
+            <Input 
               type="text" value={name} onChange={(e) => setName(e.target.value)} required
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
               placeholder="Ex: Carlos Eder"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Cargo / Profissão</label>
-              <input 
+              <Label>Cargo / Profissão</Label>
+              <Input 
                 type="text" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
                 placeholder="Ex: Arquiteto de Sistemas"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Permissão de Acesso</label>
-              <select 
+              <Label>Permissão de Acesso</Label>
+              <Select 
                 value={role} onChange={(e) => setRole(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all cursor-pointer"
               >
                 <option value="staff">Acesso Staff (Limitado)</option>
                 <option value="admin">Acesso Total (Admin)</option>
-              </select>
+              </Select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">E-mail</label>
-              <input 
+              <Label>E-mail</Label>
+              <Input 
                 type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
                 placeholder="carlos@exemplo.com"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">URL do Avatar (Opcional)</label>
-            <input 
+            <Label>URL do Avatar (Opcional)</Label>
+            <Input 
               type="text" value={avatar} onChange={(e) => setAvatar(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
               placeholder="https://..."
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Senha de Acesso</label>
+            <Label>Senha de Acesso</Label>
             <div className="relative">
-              <input 
-                type="text" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
+              <Input 
+                type="text" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-20"
                 placeholder="Mudar123@"
               />
               <button 

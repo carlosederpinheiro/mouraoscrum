@@ -13,6 +13,7 @@ import { DroppableColumn } from '../components/kanban/DroppableColumn';
 import { TaskEditModal } from '../components/kanban/TaskEditModal';
 import { mapStatusToDB } from '../lib/utils';
 import { Button } from '../components/ui/Button';
+import { Input, Label } from '../components/ui/Field';
 
 export function CompaniesView({ 
   companies, 
@@ -405,35 +406,31 @@ export function CompaniesView({
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingCompany ? "Editar Empresa" : "Nova Empresa"}>
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nome da Empresa</label>
-            <input 
+            <Label>Nome da Empresa</Label>
+            <Input 
               type="text" value={name} onChange={(e) => setName(e.target.value)} required
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
               placeholder="Ex: Mourão Consultoria S.A."
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">CNPJ</label>
-            <input 
+            <Label>CNPJ</Label>
+            <Input 
               type="text" value={cnpj} onChange={(e) => setCnpj(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
               placeholder="00.000.000/0000-00"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Setor / Indústria</label>
-              <input 
+              <Label>Setor / Indústria</Label>
+              <Input 
                 type="text" value={industry} onChange={(e) => setIndustry(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
                 placeholder="Ex: Industrial"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ponto de Contato</label>
-              <input 
+              <Label>Ponto de Contato</Label>
+              <Input 
                 type="text" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
                 placeholder="Ex: João da Mourão"
               />
             </div>
