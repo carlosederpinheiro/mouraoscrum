@@ -6,6 +6,10 @@ import { toast } from 'sonner';
 import { useConfirm } from './useConfirm';
 import { mapStatusFromDB } from '../lib/utils';
 
+/** Ordem alfabética (ignora acentos, maiúsculas e espaços no começo do nome). */
+const sortCompanies = (list: Company[]) =>
+  [...list].sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'pt-BR', { sensitivity: 'base', numeric: true }));
+
 export function useScrumData() {
   const { confirm } = useConfirm();
   const [data, setData] = useState<MacroAreaWithProjects[]>([]);
@@ -122,8 +126,7 @@ export function useScrumData() {
       }
 
       if (companiesTable) {
-        const sortedCompanies = companiesTable.filter(c => !c.archived_at).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-        setCompanies(sortedCompanies);
+        setCompanies(sortCompanies(companiesTable.filter(c => !c.archived_at)));
       }
       if (profilesTable) {
         const secureProfiles = profilesTable.map(p => ({
@@ -187,7 +190,8 @@ export function useScrumData() {
     data,
     setData,
     companies,
-    setCompanies,
+    // Toda atualização da lista (criar, editar, arquivar) mantém a ordem alfabética.
+    setCompanies: (list: Company[]) => setCompanies(sortCompanies(list)),
     staff,
     setStaff,
     personalTasks,
